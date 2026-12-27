@@ -1,0 +1,26 @@
+[Unit]
+Description=Loreglow — local network multiplayer storybook game
+Documentation=https://github.com/beniaminp/loreglow
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Adjust this path (and DATABASE_PATH) to where you cloned the repository.
+WorkingDirectory=/opt/loreglow
+Environment=NODE_ENV=production
+Environment=HOST=0.0.0.0
+Environment=PORT=3000
+Environment=DATABASE_PATH=/opt/loreglow/data/loreglow.db
+ExecStart=/usr/bin/env node /opt/loreglow/dist/server/index.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/loreglow/data
+
+[Install]
+WantedBy=multi-user.target
