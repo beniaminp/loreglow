@@ -1890,3 +1890,37 @@
 .rules-table .pts + small {
   margin-top: 5px;
 }
+
+/* Auth page language switcher */
+.auth-panel__topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.auth-panel__topline .auth-panel__mobile-brand {
+  margin-bottom: 0;
+}
+@media (min-width: 1021px) {
+  .auth-panel__topline {
+    justify-content: flex-end;
+  }
+  .auth-panel__topline .auth-panel__mobile-brand {
+    display: none;
+  }
+}
+
+/* Mobile landing header: keep the brand and language picker; the hero repeats the primary action. */
+@media (max-width: 640px) {
+  .landing-header__inner {
+    gap: 10px;
+  }
+  .landing-header__actions {
+    margin-left: auto;
+    gap: 6px;
+  }
+  .landing-header__actions .btn--primary {
+    display: none;
+  }
+}

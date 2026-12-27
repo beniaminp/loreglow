@@ -10,6 +10,8 @@ import { useToast } from "../../context/ToastContext";
 import { api, ApiError } from "../../lib/api";
 import { getSocket } from "../../lib/socket";
 import { getCard } from "../../../shared/cards";
+import { useI18n } from "../../i18n/LanguageContext";
+import { TranslatedText } from "../TranslatedText";
 
 const CONFETTI_COLORS = ["#f4b860", "#ff7d6b", "#5fd4c4", "#a78bfa", "#ffe7a8", "#ffffff"];
 
@@ -17,6 +19,7 @@ export function FinishedScreen({ view }: { view: GameView }) {
   const navigate = useNavigate();
   const socket = getSocket();
   const { notify } = useToast();
+  const { t, tp } = useI18n();
   const [rematching, setRematching] = useState(false);
   const players = useMemo(
     () => [...view.players].sort((a, b) => b.score - a.score || a.seat - b.seat),
@@ -25,7 +28,7 @@ export function FinishedScreen({ view }: { view: GameView }) {
   const winners = players.filter((p) => view.winnerIds.includes(p.id));
   const youWon = winners.some((p) => p.isYou);
   const tie = winners.length > 1;
-  const winnerNames = winners.map((p) => (p.isYou ? "You" : p.name));
+  const winnerNames = winners.map((p) => (p.isYou ? t("You") : p.name));
   const byId = new Map(players.map((player) => [player.id, player]));
   const recap = view.roundHistory ?? [];
   const topScore = players[0]?.score ?? 0;
@@ -36,14 +39,14 @@ export function FinishedScreen({ view }: { view: GameView }) {
     const onRematch = (payload: RematchEvent) => {
       if (payload.oldGameId !== view.gameId) return;
       if (payload.byPlayerId === view.you.playerId) return;
-      notify(`${payload.byName} started a rematch. Taking you to the new table…`, "success");
+      notify(t("{name} started a rematch. Taking you to the new table…", { name: payload.byName }), "success");
       navigate(`/table/${payload.newGameId}`);
     };
     socket.on("game:rematch", onRematch);
     return () => {
       socket.off("game:rematch", onRematch);
     };
-  }, [socket, view.gameId, view.you.playerId, navigate, notify]);
+  }, [socket, view.gameId, view.you.playerId, navigate, notify, t]);
 
   const handleRematch = async () => {
     if (rematching) return;
@@ -55,19 +58,19 @@ export function FinishedScreen({ view }: { view: GameView }) {
       setRematching(false);
       if (error instanceof ApiError) {
         if (error.code === "IN_ACTIVE_GAME" && typeof error.data.gameId === "number") {
-          notify("You already have a seat waiting at another table. Taking you there.", "info");
+          notify(t("You already have a seat waiting at another table. Taking you there."), "info");
           navigate(`/table/${error.data.gameId}`);
           return;
         }
-        notify(error.message, "error");
+        notify(t(error.message), "error");
       } else {
-        notify("Couldn't start a rematch. Please try again.", "error");
+        notify(t("Couldn't start a rematch. Please try again."), "error");
       }
     }
   };
 
   useEffect(() => {
-    document.title = youWon ? "Victory! · Loreglow" : "Game finished · Loreglow";
+    document.title = youWon ? t("Victory! · Loreglow") : t("Game finished · Loreglow");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let active = true;
     const duration = 1600;
@@ -118,7 +121,7 @@ export function FinishedScreen({ view }: { view: GameView }) {
         // Ignore decorative errors.
       }
     };
-  }, [youWon]);
+  }, [youWon, t]);
 
   return (
     <div className="finished-screen">
@@ -131,44 +134,48 @@ export function FinishedScreen({ view }: { view: GameView }) {
           {youWon ? <Crown size={32} aria-hidden="true" /> : <Trophy size={32} aria-hidden="true" />}
         </span>
         <span className="eyebrow eyebrow--plain">
-          <Sparkles size={14} aria-hidden="true" /> The story comes to a close
+          <Sparkles size={14} aria-hidden="true" /> {t("The story comes to a close")}
         </span>
         <h2>
           {youWon ? (
             tie && winnerNames.length > 1 ? (
               <>
-                You <em>share the crown!</em>
+                {t("You")} <em>{t("share the crown!")}</em>
               </>
             ) : (
               <>
-                You <em>out-told the table!</em>
+                {t("You")} <em>{t("out-told the table!")}</em>
               </>
             )
           ) : tie ? (
             <>
-              {winners.map((p) => p.name).join(" & ")} <em>share the victory.</em>
+              {winners.map((p) => p.name).join(" & ")} <em>{t("share the victory.")}</em>
             </>
           ) : (
             <>
-              {winners[0]?.name ?? "The winner"} <em>takes the night.</em>
+              {winners[0]?.name ?? t("The winner")} <em>{t("takes the night.")}</em>
             </>
           )}
         </h2>
         <p className="finished-hero__sub">
-          {view.round} {view.round === 1 ? "round" : "rounds"} · {players.length} players · first to{" "}
-          {view.targetScore} · winning score {topScore}
+          {tp(view.round, "{count} round", "{count} rounds")} ·{" "}
+          {tp(players.length, "{count} player", "{count} players")} ·{" "}
+          {t("first to {target} · winning score {score}", { target: view.targetScore, score: topScore })}
         </p>
         {lastClue && (
           <p className="finished-hero__clue">
-            The last clue was <em>“{lastClue}”</em>
+            {t("The last clue was")}{" "}
+            <em>
+              “<TranslatedText text={lastClue} skip={view.roundResult?.storytellerId === view.you.playerId} />”
+            </em>
           </p>
         )}
       </div>
 
       <div className="final-board">
         <div className="final-board__head">
-          <h3>Final standings</h3>
-          <span>{view.name}</span>
+          <h3>{t("Final standings")}</h3>
+          <span><TranslatedText text={view.name} /></span>
         </div>
         <ol className="final-list">
           {players.map((player, index) => {
@@ -185,20 +192,20 @@ export function FinishedScreen({ view }: { view: GameView }) {
                   <div className="final-row__top">
                     <span className="final-row__name">
                       {player.name}
-                      {player.isYou && <em>you</em>}
+                      {player.isYou && <em>{t("you")}</em>}
                       {player.isBot && (
                         <span className="final-row__bot">
-                          <Bot size={11} aria-hidden="true" /> computer
+                          <Bot size={11} aria-hidden="true" /> {t("computer")}
                         </span>
                       )}
                       {isWinner && (
                         <span className="final-row__crown">
-                          <Crown size={12} aria-hidden="true" /> {tie ? "Co-winner" : "Winner"}
+                          <Crown size={12} aria-hidden="true" /> {tie ? t("Co-winner") : t("Winner")}
                         </span>
                       )}
                     </span>
                     <span className="final-row__points">
-                      <strong>{player.score}</strong> light
+                      <strong>{player.score}</strong> {t("light")}
                     </span>
                   </div>
                   <div className="final-row__bar" aria-hidden="true">
@@ -214,9 +221,9 @@ export function FinishedScreen({ view }: { view: GameView }) {
       {recap.length > 0 && (
         <div className="story-recap">
           <div className="story-recap__head">
-            <h3>How the story unfolded</h3>
+            <h3>{t("How the story unfolded")}</h3>
             <span>
-              {recap.length} {recap.length === 1 ? "round" : "rounds"} of clues &amp; guesses
+              {tp(recap.length, "{count} round of clues & guesses", "{count} rounds of clues & guesses")}
             </span>
           </div>
           <ol className="story-recap__list">
@@ -224,9 +231,17 @@ export function FinishedScreen({ view }: { view: GameView }) {
               const story = byId.get(entry.storytellerId);
               const outcome = entry.allOrNone
                 ? entry.correctCount === 0
-                  ? "Nobody found the card"
-                  : "Everyone found the card"
-                : `${entry.correctCount} of ${entry.voterCount} found the card${entry.soloFinder ? " · solo bonus" : ""}`;
+                  ? t("Nobody found the card")
+                  : t("Everyone found the card")
+                : entry.soloFinder
+                  ? t("{correct} of {voters} found the card · solo bonus", {
+                      correct: entry.correctCount,
+                      voters: entry.voterCount,
+                    })
+                  : t("{correct} of {voters} found the card", {
+                      correct: entry.correctCount,
+                      voters: entry.voterCount,
+                    });
               const scorers = players.filter((player) => (entry.points[player.id] ?? 0) > 0);
               return (
                 <li key={entry.round} className="story-recap__item">
@@ -236,20 +251,20 @@ export function FinishedScreen({ view }: { view: GameView }) {
                       {story && (
                         <span className="story-recap__storyteller">
                           <LumenToken color={story.color} size={21} />
-                          {story.isYou ? "You" : story.name}
-                          {!story.isYou && <em>told</em>}
+                          {story.isYou ? t("You") : story.name}
+                          {!story.isYou && <em>{t("told")}</em>}
                         </span>
                       )}
                       <span className={`story-recap__outcome ${entry.allOrNone ? "is-miss" : "is-hit"}`}>
                         {outcome}
                       </span>
                     </div>
-                    <blockquote>“{entry.clue}”</blockquote>
+                    <blockquote>“<TranslatedText text={entry.clue} skip={entry.storytellerId === view.you.playerId} />”</blockquote>
                     {scorers.length > 0 && (
                       <div className="story-recap__points">
                         {scorers.map((player) => (
                           <span key={player.id}>
-                            {player.isYou ? "You" : player.name}{" "}
+                            {player.isYou ? t("You") : player.name}{" "}
                             <b>+{entry.points[player.id]}</b>
                           </span>
                         ))}
@@ -272,7 +287,7 @@ export function FinishedScreen({ view }: { view: GameView }) {
             disabled={rematching}
           >
             {rematching ? <Spinner size={18} /> : <RotateCcw size={18} aria-hidden="true" />}
-            {rematching ? "Gathering everyone…" : "Play again"}
+            {rematching ? t("Gathering everyone…") : t("Play again")}
           </button>
         )}
         <button
@@ -280,17 +295,17 @@ export function FinishedScreen({ view }: { view: GameView }) {
           className={`btn ${view.you.isHost ? "btn--ghost" : "btn--primary"} btn--lg`}
           onClick={() => navigate("/lobby")}
         >
-          Back to the lobby <ArrowRight size={18} aria-hidden="true" />
+          {t("Back to the lobby")} <ArrowRight size={18} aria-hidden="true" />
         </button>
         <button type="button" className="btn btn--ghost btn--lg" onClick={() => navigate("/history")}>
-          <HistoryIcon size={17} aria-hidden="true" /> View your history
+          <HistoryIcon size={17} aria-hidden="true" /> {t("View your history")}
         </button>
       </div>
       <p className="finished-note">
         <Star size={13} aria-hidden="true" />{" "}
         {view.you.isHost
-          ? "Play again gathers this table — humans and computer rivals — at a fresh rematch table."
-          : "This game is saved to your history. The host can gather everyone for a rematch."}
+          ? t("Play again gathers this table — humans and computer rivals — at a fresh rematch table.")
+          : t("This game is saved to your history. The host can gather everyone for a rematch.")}
       </p>
     </div>
   );

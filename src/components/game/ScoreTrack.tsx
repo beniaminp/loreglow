@@ -1,12 +1,15 @@
+import type { CSSProperties } from "react";
 import { Sparkles } from "lucide-react";
 import type { GameView } from "../../../shared/types";
 import { LumenToken } from "../LumenToken";
+import { useI18n } from "../../i18n/LanguageContext";
 
 /**
  * Loreglow's board: a constellation track from 0 to the target score with five stepping stones.
  * Every player's Lumen spark floats along the track at their current score.
  */
 export function ScoreTrack({ view }: { view: GameView }) {
+  const { t } = useI18n();
   const target = Math.max(1, view.targetScore);
   const segments = target % 5 === 0 ? 5 : target % 3 === 0 ? 3 : target <= 10 ? Math.max(1, Math.min(target, 4)) : 5;
   const nodes = Array.from({ length: segments + 1 }, (_, index) => Math.round((target * index) / segments));
@@ -41,13 +44,14 @@ export function ScoreTrack({ view }: { view: GameView }) {
   });
 
   return (
-    <section className="score-track" aria-label={`Constellation Track — first to ${target} light`}>
+    <section className="score-track" aria-label={t("Constellation Track — first to {target} light", { target })}>
       <div className="score-track__head">
         <span className="score-track__title">
-          <Sparkles size={15} aria-hidden="true" /> Constellation Track
+          <Sparkles size={15} aria-hidden="true" /> {t("Constellation Track")}
         </span>
         <span className="score-track__meta">
-          First to {target} light{view.players.length === 3 ? " · three-player table" : ""}
+          {t("First to {target} light", { target })}
+          {view.players.length === 3 ? ` · ${t("three-player table")}` : ""}
         </span>
       </div>
       <div className="score-track__rail">
@@ -56,13 +60,18 @@ export function ScoreTrack({ view }: { view: GameView }) {
           <div
             key={player.id}
             className={`score-track__token ${player.isYou ? "is-you" : ""} ${player.isStoryteller ? "is-keeper" : ""}`}
-            style={{
-              left: `${pct}%`,
-              top: `${6 + lane * 25}px`,
-              transform: `translateX(calc(-50% + ${shift}px))`,
-            }}
+            style={
+              {
+                left: `${pct}%`,
+                "--track-top": `${6 + lane * 25}px`,
+                "--track-shift": `${shift}px`,
+                // Phone rail: same lanes squeezed into a slim track (see table.css mobile rules).
+                "--track-top-sm": `${lane * 9}px`,
+                "--track-shift-sm": `${shift * 0.55}px`,
+              } as CSSProperties
+            }
             title={`${player.name}: ${player.score} / ${target}`}
-            aria-label={`${player.name}: ${player.score} of ${target}`}
+            aria-label={t("{name}: {score} of {target}", { name: player.name, score: player.score, target })}
           >
             <LumenToken color={player.color} size={28} />
           </div>

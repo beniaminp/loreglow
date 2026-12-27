@@ -4,7 +4,7 @@
 
 **Loreglow** is an original real-time party game of dreamlike pictures, subtle clues, clever Echoes and shared light. One player becomes the **Lorekeeper**, hides a card behind a clue, and everyone else weaves in a convincing **Echo** before trying to guess which card is really theirs.
 
-Loreglow is a self-hosted web game for 3–6 players: play with friends on your LAN, or jump into a one-click game against three computer rivals. It ships with **264 original illustrated cards** across six collections, accounts, public and private tables, live reactions, rematches, themed decks, a searchable card gallery, and a round-by-round history.
+Loreglow is a self-hosted web game for 3–6 players: play with friends on your LAN, or jump into a one-click game against three computer rivals. It ships with **264 original illustrated cards** across six collections, accounts, public and private tables, live reactions, rematches, themed decks, a searchable card gallery, a round-by-round history, a **mobile-first game table**, and a **fully localized interface in English, Romanian and Dutch** with automatic translation of player-written clues and table names.
 
 ![Loreglow landing page](docs/screenshots/landing.jpg)
 
@@ -27,6 +27,9 @@ Loreglow is a self-hosted web game for 3–6 players: play with friends on your 
 ## At a glance
 
 - **A five-step round:** Clue → Echoes → Weave → Guess → Reveal. Every round has its own rhythm, with a short dramatic Weave beat between collecting Echoes and opening the guesses.
+- **Three languages & automatic translation:** switch between English, Română and Nederlands anywhere in the header. The interface is fully translated, dates and ordinals follow the chosen locale, and clues and table names written by other players (or by computer Lorekeepers) are automatically translated into your language through a free translation API — with caching and graceful fallback to the original text when offline.
+- **Mobile-first play:** on phones the game page becomes an immersive single-screen table: the clue, the cards in play and your own hand fit together in one viewport, with compact controls and safe-area support.
+- **Abstract computer clues:** computer Lorekeepers draw from a dedicated bank of two short, poetic, abstract clues per card instead of literal scene descriptions, so their clues feel mysterious rather than obvious.
 - **Original scoring in "light":** a balanced clue earns the Lorekeeper 3 light and each correct Seeker 2; if exactly one Seeker finds it, both earn a **solo spark** (+1 each). Every guess on an Echo earns its owner 1 light per guess. A flat round (nobody or everybody finds the clue's card) gives the Lorekeeper 0 and every Seeker 1 light, with no Echo bonuses.
 - **New race targets:** 4–6 player tables race to **25 light**; three-player tables race to **15 light**.
 - **A visible board:** the **Constellation Track** carries every player's floating Lumen spark along a segmented path of milestone stars (five stepping stones from 0 to the target).
@@ -61,6 +64,12 @@ Loreglow is a self-hosted web game for 3–6 players: play with friends on your 
 | **A card up close** | **Create a themed table** |
 | ![Gallery lightbox](docs/screenshots/gallery-modal.jpg) | ![Themed table](docs/screenshots/create-table.jpg) |
 
+### On a phone
+
+The immersive mobile table keeps the clue, the cards in play and your whole hand on one screen — with compact score chips, a slim Constellation Track and icon-only game controls.
+
+<img src="docs/screenshots/mobile.jpg" alt="Mobile Loreglow table showing the clue, the Echo gathering strip, six hand cards and the Submit Echo button on one screen" width="360" />
+
 ## Quick start
 
 Requirements: **Node.js 22+** and npm. The project uses SQLite via `better-sqlite3`; no external database or service is needed.
@@ -85,8 +94,8 @@ npm run dev
 
 ```bash
 npm run typecheck    # strict TypeScript across client, server, shared and tests
-npm test             # 42 Vitest unit/API/Socket.IO tests
-npm run test:e2e     # 7 Playwright browser flows against a separate test DB
+npm test             # 63 Vitest unit/API/Socket.IO/i18n/translation tests
+npm run test:e2e     # 8 Playwright browser flows against a separate test DB
 ```
 
 The Playwright suite starts its own server on port `3100` with a separate `data/e2e.db`, a short target score, a fast Weave and quick computer turns so complete games can be played in the browser within seconds. Production rules and pacing are untouched.
@@ -162,9 +171,28 @@ Loreglow is played by 3–6 players. Everyone holds six cards and submits one Ec
 
 Three players use the same six-card hands, one Echo per Seeker and five-step round. With only three cards on the table the race is shorter, so three-player tables play to **15 light** instead of 25.
 
+## Languages & automatic translation
+
+Loreglow ships with three complete interface languages:
+
+| Language | Code | Locale |
+| --- | --- | --- |
+| English | `en` | `en-US` |
+| Română | `ro` | `ro-RO` |
+| Nederlands | `nl` | `nl-NL` |
+
+Pick a language from the **globe selector** in the header. Your choice is saved in `localStorage` (`loreglow.language`) and applied to `<html lang>`; first-time visitors are matched from their browser language list. All buttons, rules, help, game states, reveal tables, history, gallery controls and theme names/descriptions are localized.
+
+**Player-written text is translated automatically.** When a Romanian player writes a clue in Romanian, an English or Dutch player sees it in their own language — and vice versa. The same applies to table names and to the abstract clues spoken by computer Lorekeepers. Gallery clue ideas are translated on demand too.
+
+- On display, the client calls `POST /api/translate` with the trimmed text and the viewer's language; the original text is shown immediately and replaced when the translation arrives, so nothing ever blocks gameplay.
+- The server uses free, keyless public translation endpoints: Google Translate's gtx endpoint first, with MyMemory as a fallback. Results are cached in memory (up to 2,000 entries), duplicate in-flight requests are coalesced, and the endpoint is lightly rate-limited.
+- Translation is best-effort: if the API is unreachable (for example on an isolated LAN with no internet), the original text stays visible and the rest of the game works normally.
+- The API contract is `POST /api/translate` with `{ "text": "...", "target": "en" | "ro" | "nl", "source"?: "en" | "ro" | "nl" }` → `{ translatedText, sourceLanguage, targetLanguage, provider: "google" | "mymemory" | "identity", cached }`. Validation errors return 400, rate limits 429, and provider failures 502 `TRANSLATION_FAILED`.
+
 ## Collections & the card gallery
 
-All 264 cards are original vector illustrations rendered deterministically by `scripts/generate-art.ts` (and `scripts/art/`). Each card has authored motifs and two clue ideas that power the computer Lorekeepers.
+All 264 cards are original vector illustrations rendered deterministically by `scripts/generate-art.ts` (and `scripts/art/`). Each card has authored motifs and two abstract clues in `shared/abstract-clues.ts` that power the computer Lorekeepers; descriptive clue metadata is also kept on each card for search.
 
 | Collection | Cards | Mood |
 | --- | --- | --- |
@@ -179,7 +207,7 @@ Open **Cards** in the navigation (or `/cards`) to browse the whole library:
 
 - Filter by **collection** or by one of the most common **motifs**.
 - Search by title, motif, clue idea or card number.
-- Click any card to open a lightbox with its full illustration, motif chips and authored clue ideas.
+- Click any card to open a lightbox with its full illustration, motif chips and its two abstract clue ideas (automatically translated into your language).
 - Flip through filtered cards with **Previous / Next** or the keyboard ← / → arrows.
 
 ### Regenerate the art
@@ -190,10 +218,12 @@ npm run art:generate
 
 The generator uses a deterministic custom SVG illustration kit with no external images, fonts or text embedded in the art. Every card is self-contained and under 70 KB.
 
+The gallery's clue ideas come from the same abstract clue bank the computer Lorekeepers use, so the examples demonstrate how a clue should feel: evocative and a little indirect rather than a literal inventory of the picture. Search matches card titles, motifs, numbers and both abstract and descriptive clue text.
+
 ## Computer rivals & table features
 
 - **Computer players** — add bots in the waiting room (the host can remove them again before starting), or use **Quick play vs computers** for an instant 4-player game against three bots.
-- **How bots think** — as Lorekeeper they choose a card and give one of its authored clues. As Seekers they score each card in hand by how many motifs match the clue's words (with stemming, phrase matching and a little randomness), pick the strongest as their Echo, and later guess the revealed card with the best match, excluding their own Echo, with a pinch of intuition.
+- **How bots think** — as Lorekeeper they choose a card and give one of its two short, abstract clues from `shared/abstract-clues.ts` (poetic and indirect rather than a literal scene description). As Seekers they score each card in hand by how many motifs match the clue's words (with stemming, phrase matching and a little randomness), pick the strongest as their Echo, and later guess the revealed card with the best match, excluding their own Echo, with a pinch of intuition. Their abstract clues are automatically translated for players using Romanian or Dutch.
 - **Reactions** — send one of six emoji from the game header; floating bubbles show who reacted. The server validates the emoji allow-list and rate-limits rapid sends.
 - **In-game rules** — the **Rules** button opens a quick refresher without leaving the table or triggering autopilot.
 - **Keyboard play** — during guessing, press `1`–`6` to select a card and `Enter` to confirm; Lorekeepers can share a clue with `Ctrl/Cmd + Enter`.
@@ -223,27 +253,31 @@ Sessions last 30 days. Expired sessions are purged at startup and every 6 hours.
 ## Testing
 
 - **`npm run typecheck`** — strict TypeScript for the React client, Node server, shared types and tests.
-- **`npm test`** — 42 Vitest tests across four files:
+- **`npm test`** — 63 Vitest tests across seven files:
   - `server/tests/engine.test.ts`: six-card dealing, 5-step round including the Weave phase, flat/balanced/solo-finder scoring, 15/25-light targets, 3-player format, the 36-card themed deck recycling every round at a full six-player table, 264-card accounting, autopilot flags, bot simulation and full autopilot games for 3, 4 and 6 players.
   - `server/tests/views.test.ts`: hidden-information guarantees. Other hands, the Lorekeeper's chosen card, card ownership during the Weave and guessing, and other players' guesses never leak before the reveal.
   - `server/tests/api.test.ts`: registration/login/session cookies, lobby filtering, private tables, host-only actions, capacity limits, active-game conflicts, host transfer, leaving mid-game, full games with history/stats and round recaps, quick play, rematch, themed-table validation and themed dealing, rematch theme/target preservation, and disconnect-to-autopilot.
   - `server/tests/socket.test.ts`: real Socket.IO connections — authentication, lobby broadcasts, room subscriptions, rule errors returned as acknowledgements, secret guessing, reveal, auto-advance to the next Lorekeeper, validated and rate-limited reactions, rematch broadcasts and disconnect/reconnect seat recovery.
-- **`npm run test:e2e`** — 7 Playwright Chromium flows:
+  - `server/tests/abstract-clues.test.ts`: complete coverage of all 264 abstract clue entries, word-count/uniqueness rules, bot storyteller selection and seeded bot games.
+  - `server/tests/translate.test.ts`: mocked automatic-translation provider tests — provider parsing, MyMemory fallback, caching/deduplication, input validation, identity cases and failure handling.
+  - `server/tests/i18n.test.ts`: Romanian and Dutch dictionaries cover every UI source string, preserve interpolation placeholders, and fall back to English cleanly.
+- **`npm run test:e2e`** — 8 Playwright Chromium flows:
   1. Landing page to registration.
-  2. A new account creates a public 4-seat table, adds 3 computer rivals, plays a complete game through the real UI, checks the finished screen and story recap, expands History and final standings, then starts a host rematch with the same bots.
-  3. Two separate browser sessions register, meet at a public table via the live lobby, play a three-player round, send a reaction across browsers, and both see the reveal.
-  4. Quick play starts a 4-player game against three computers; the quick rules modal opens without leaving the game, reactions float up, and leaving hands the seat to autopilot.
-  5. A host opens a themed table from Cosmic Voyages (36 cards) and starts a game dealt only from that collection.
-  6. The card gallery renders all 264 cards, filters by collection and motif, searches, handles empty results, and flips through lightbox cards by button and arrow keys.
-  7. A private table stays invisible in the lobby but is joinable through its invite link.
+  2. Visitors switch the interface to Romanian and Dutch, see the page translated, and keep their choice after a reload.
+  3. A new account creates a public 4-seat table, adds 3 computer rivals, plays a complete game through the real UI, checks the finished screen and story recap, expands History and final standings, then starts a host rematch with the same bots.
+  4. Two separate browser sessions register, meet at a public table via the live lobby, play a three-player round, send a reaction across browsers, and both see the reveal.
+  5. Quick play starts a 4-player game against three computers; the quick rules modal opens without leaving the game, reactions float up, and leaving hands the seat to autopilot.
+  6. A host opens a themed table from Cosmic Voyages (36 cards) and starts a game dealt only from that collection.
+  7. The card gallery renders all 264 cards, filters by collection and motif, searches, handles empty results, and flips through lightbox cards by button and arrow keys.
+  8. A private table stays invisible in the lobby but is joinable through its invite link.
 
 E2E tests run against a separate server/database on port `3100`; they never touch the production database.
 
 ## Architecture
 
-- **Client** — React 19 + TypeScript + Vite, React Router, Socket.IO client, `canvas-confetti`, Lucide icons, self-hosted Fraunces & Manrope variable fonts.
+- **Client** — React 19 + TypeScript + Vite, React Router, Socket.IO client, `canvas-confetti`, Lucide icons, self-hosted Fraunces & Manrope variable fonts, a lightweight typed i18n context (`src/i18n/`) and an auto-translation display hook (`src/hooks/useTranslatedText.ts`).
 - **Server** — Node.js 22, Express 4, Socket.IO 4, Zod validation, `better-sqlite3`, bcryptjs, opaque session tokens hashed with SHA-256 in SQLite. The server is bundled with esbuild to `dist/server/index.js`.
-- **Shared** — card catalogue with collections, themes, motifs, clues and seat themes; reaction/rematch event types; view and history models imported by client and server.
+- **Shared** — card catalogue with collections, themes, motifs, clues and seat themes; abstract computer clue bank (`shared/abstract-clues.ts`); reaction/rematch event types; view and history models imported by client and server.
 - **Game state** — one authoritative state machine (`server/src/game/engine.ts`) with pure validation functions: `waiting → storytelling → submitting → weaving → voting → reveal → finished`. The manager persists every transition as JSON in SQLite, restores unfinished games on restart, and runs timers for bots, autopilot, the Weave beat, reveal auto-advance and disconnect grace periods. Clients receive only a per-player projection (`server/src/game/views.ts`).
 - **Concurrency** — Node is single-threaded and all game mutations run synchronously against the in-memory live table, so actions are serialized without race conditions. Lobby lists are derived live and pushed to subscribed lobby sockets.
 - **Persistence** — `users`, `sessions`, `games` (live/finished snapshot + status) and `game_players` (history rows per seat). Finished games are removed from the live map and served from SQLite.
@@ -269,6 +303,7 @@ E2E tests run against a separate server/database on port `3100`; they never touc
 | `POST` | `/api/tables/:id/leave` | cookie | Leave waiting room or hand seat to autopilot |
 | `GET` | `/api/tables/:id/game` | seated | Private game view |
 | `GET` | `/api/history` | cookie | Finished games, round details and lifetime stats |
+| `POST` | `/api/translate` | public | Translate short text between `en`, `ro` and `nl` (cached, rate-limited) |
 
 Socket.IO events: `lobby:subscribe`, `game:subscribe`, `game:unsubscribe`, `game:choose-storyteller`, `game:submit-cards`, `game:vote`, `game:continue`, `game:react`; server emits `game:state`, `game:closed`, `game:reaction`, `game:rematch` and `lobby:update`. Every action acknowledges `{ ok, code?, error? }`.
 
@@ -292,18 +327,22 @@ loreglow/
 │   │   ├── auth.ts           Cookie sessions
 │   │   ├── db.ts             SQLite store and history queries
 │   │   ├── manager.ts        Live tables, timers (Weave/reveal/autopilot), rematches
+│   │   ├── translate.ts      Free auto-translation client (Google gtx + MyMemory, cache)
 │   │   ├── routes.ts         REST API
 │   │   ├── sockets.ts        Socket.IO auth, actions, reactions and broadcasts
 │   │   └── index.ts          Production entrypoint
 │   └── tests/                Vitest suites
 ├── shared/
 │   ├── cards.ts              Card catalogue (264 cards), collections, clues, seat themes
+│   ├── abstract-clues.ts     Two short abstract clues per card for computer Lorekeepers
 │   ├── reactions.ts          Allowed reactions, reaction + rematch event types
 │   └── types.ts              Shared client/server view, history and round types
 ├── src/
 │   ├── components/           UI primitives, Lumen tokens, game table, help modal, board track
 │   ├── context/              Auth + toast providers
-│   ├── lib/                  API client, socket client, formatters
+│   ├── hooks/                Auto-translated text hook
+│   ├── i18n/                 Language context, EN→RO/NL dictionaries and theme helpers
+│   ├── lib/                  API client, socket client, formatters, translate helper
 │   ├── pages/                Landing, Auth, Lobby, Table, History, Rules, Gallery
 │   └── styles/               Handcrafted CSS (base, landing, lobby, table, history, gallery)
 ├── data/                     SQLite database (gitignored)

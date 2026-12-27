@@ -62,6 +62,34 @@ test("landing page invites a new player to register", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Join the table/i })).toBeVisible();
 });
 
+test("visitors can switch between English, Romanian and Dutch and the choice persists", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const switcher = page.locator(".landing-header .lang-switcher select");
+  await expect(switcher).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Every picture keeps a secret/i })).toBeVisible();
+
+  await switcher.selectOption("ro");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ro");
+  await expect(page.locator(".hero h1")).toContainText("Fiecare imagine");
+  await expect(page.locator(".hero h1")).toContainText("secret.");
+  await expect(page.locator(".landing-header").getByRole("link", { name: /^Creează cont$/ })).toBeVisible();
+
+  await switcher.selectOption("nl");
+  await expect(page.locator("html")).toHaveAttribute("lang", "nl");
+  await expect(page.locator(".hero h1")).toContainText("Elk plaatje");
+  await expect(page.locator(".hero h1")).toContainText("geheim.");
+  await expect(page.locator(".landing-header").getByRole("link", { name: /^Account aanmaken$/ })).toBeVisible();
+
+  // The chosen language is saved and restored after a reload.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "nl");
+  await expect(page.locator(".hero h1")).toContainText("Elk plaatje");
+  await page.locator(".landing-header .lang-switcher select").selectOption("en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { name: /Every picture keeps a secret/i })).toBeVisible();
+});
+
 test("a player creates a table, beats computer rivals and finds the game in history", async ({ page }) => {
   await registerViaUi(page);
   await expect(page.locator(".empty-lobby")).toBeVisible();

@@ -1414,3 +1414,83 @@ button.story-card {
     scroll-behavior: auto !important;
   }
 }
+
+/* Language switcher ------------------------------------------------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 6px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.lang-switcher:hover,
+.lang-switcher:focus-within {
+  border-color: var(--line-gold);
+  color: var(--gold-bright);
+}
+
+.lang-switcher select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 750;
+  padding: 4px 16px 4px 2px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 4px) 52%, calc(100% - 1px) 52%;
+  background-size: 3px 3px, 3px 3px;
+  background-repeat: no-repeat;
+}
+
+.lang-switcher select option {
+  background: #1b1634;
+  color: #f7f1e5;
+}
+
+.lang-switcher--compact {
+  height: 32px;
+}
+
+@media (max-width: 760px) {
+  .lang-switcher {
+    height: 32px;
+    padding-left: 7px;
+    gap: 3px;
+  }
+  .lang-switcher select {
+    font-size: 11.5px;
+    padding-right: 14px;
+  }
+}
+
+@media (max-width: 460px) {
+  .lang-switcher svg {
+    display: none;
+  }
+  .lang-switcher {
+    padding-left: 5px;
+  }
+}

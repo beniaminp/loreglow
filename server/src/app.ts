@@ -4,14 +4,16 @@ import { attachUser } from "./auth";
 import type { Store } from "./db";
 import type { GameManager } from "./manager";
 import { createApiRouter, errorMiddleware } from "./routes";
+import type { Translator } from "./translate";
 
 export interface AppOptions {
   store: Store;
   manager: GameManager;
   serveStaticDir?: string;
+  translator?: Translator;
 }
 
-export function createApp({ store, manager, serveStaticDir }: AppOptions): Express {
+export function createApp({ store, manager, serveStaticDir, translator }: AppOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
@@ -26,7 +28,7 @@ export function createApp({ store, manager, serveStaticDir }: AppOptions): Expre
 
   app.use(express.json({ limit: "32kb" }));
   app.use(attachUser(store));
-  app.use("/api", createApiRouter(store, manager));
+  app.use("/api", createApiRouter(store, manager, translator));
 
   if (serveStaticDir) {
     const resolved = path.resolve(serveStaticDir);

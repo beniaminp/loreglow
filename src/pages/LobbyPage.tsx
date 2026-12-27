@@ -22,10 +22,13 @@ import { LumenToken } from "../components/LumenToken";
 import { Spinner } from "../components/Spinner";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useI18n } from "../i18n/LanguageContext";
+import { deckThemeDeckLabel, deckThemeDescription, deckThemeName } from "../i18n/content";
 import { api, ApiError } from "../lib/api";
 import { emitAck, getSocket } from "../lib/socket";
 import { formatPercent, formatRelativeTime } from "../lib/format";
 import { deckThemeById, getCard } from "../../shared/cards";
+import { useTranslatedText } from "../hooks/useTranslatedText";
 
 type Filter = "open" | "playing" | "all";
 const FILTERS: Array<{ id: Filter; label: string }> = [
@@ -37,6 +40,7 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
 export function LobbyPage() {
   const { user } = useAuth();
   const { notify } = useToast();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [lobby, setLobby] = useState<LobbyPayload | null>(null);
   const [history, setHistory] = useState<HistoryResponse | null>(null);
@@ -51,8 +55,8 @@ export function LobbyPage() {
   const quickRef = useRef(false);
 
   useEffect(() => {
-    document.title = "The Lobby · Loreglow";
-  }, []);
+    document.title = t("The Lobby · Loreglow");
+  }, [t]);
 
   const refresh = useCallback(async () => {
     setRefreshTick((tick) => tick + 1);
@@ -66,12 +70,12 @@ export function LobbyPage() {
         setLoadError(error.message);
         if (error.status === 401) navigate("/login", { replace: true });
       } else {
-        setLoadError("Couldn't load the lobby. Please try again.");
+        setLoadError(t("Couldn't load the lobby. Please try again."));
       }
     } finally {
       setLoading(false);
     }
-  }, [navigate]);
+  }, [navigate, t]);
 
   useEffect(() => {
     void refresh();
@@ -137,8 +141,9 @@ export function LobbyPage() {
   }, [lobby, filter]);
 
   const activeTable = lobby?.tables.find((t) => t.id === lobby.activeTableId) ?? null;
+  const activeTableName = useTranslatedText(activeTable?.name);
   const stats = history?.stats;
-  const firstName = user?.displayName.split(/\s+/)[0] ?? "weaver";
+  const firstName = user?.displayName.split(/\s+/)[0] ?? t("weaver");
 
   const handleQuickPlay = async () => {
     if (quickRef.current) return;
@@ -150,13 +155,13 @@ export function LobbyPage() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.code === "IN_ACTIVE_GAME" && typeof error.data.gameId === "number") {
-          notify("You're already in a game. Taking you back to your seat.", "info");
+          notify(t("You're already in a game. Taking you back to your seat."), "info");
           navigate(`/table/${error.data.gameId}`);
         } else {
-          notify(error.message, "error");
+          notify(t(error.message), "error");
         }
       } else {
-        notify("Couldn't start a quick game. Please try again.", "error");
+        notify(t("Couldn't start a quick game. Please try again."), "error");
       }
     } finally {
       quickRef.current = false;
@@ -178,19 +183,19 @@ export function LobbyPage() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.code === "IN_ACTIVE_GAME" && typeof error.data.gameId === "number") {
-          notify("You're already in another game. Taking you back to your seat.", "info");
+          notify(t("You're already in another game. Taking you back to your seat."), "info");
           navigate(`/table/${error.data.gameId}`);
         } else if (error.code === "TABLE_FULL") {
-          notify("That table filled up just before you sat down.", "error");
+          notify(t("That table filled up just before you sat down."), "error");
           void refresh();
         } else if (error.code === "TABLE_NOT_FOUND" || error.code === "GAME_FINISHED") {
-          notify("That table is no longer open.", "info");
+          notify(t("That table is no longer open."), "info");
           void refresh();
         } else {
-          notify(error.message, "error");
+          notify(t(error.message), "error");
         }
       } else {
-        notify("Couldn't join that table. Please try again.", "error");
+        notify(t("Couldn't join that table. Please try again."), "error");
       }
     } finally {
       joiningRef.current = false;
@@ -205,19 +210,20 @@ export function LobbyPage() {
           <header className="lobby-hero">
             <div className="lobby-hero__copy">
               <span className="eyebrow eyebrow--plain">
-                <Sparkles size={14} aria-hidden="true" /> The lobby
+                <Sparkles size={14} aria-hidden="true" /> {t("The lobby")}
               </span>
               <h1>
-                Welcome back, <em>{firstName}.</em>
+                {t("Welcome back,")} <em>{firstName}.</em>
               </h1>
               <p>
-                Pull up a chair, join an open table, or set out a fresh one and invite your favourite
-                people. The cards are already whispering.
+                {t(
+                  "Pull up a chair, join an open table, or set out a fresh one and invite your favourite people. The cards are already whispering.",
+                )}
               </p>
             </div>
             <div className="lobby-hero__actions">
               <button type="button" className="btn btn--primary btn--lg" onClick={() => setCreateOpen(true)}>
-                <Plus size={19} aria-hidden="true" /> Create a table
+                <Plus size={19} aria-hidden="true" /> {t("Create a table")}
               </button>
               <button
                 type="button"
@@ -226,14 +232,14 @@ export function LobbyPage() {
                 disabled={quickStarting}
               >
                 {quickStarting ? <Spinner size={17} /> : <Bot size={18} aria-hidden="true" />}
-                {quickStarting ? "Finding rivals…" : "Quick play vs computers"}
+                {quickStarting ? t("Finding rivals…") : t("Quick play vs computers")}
               </button>
               <button
                 type="button"
                 className="btn btn--ghost btn--icon"
                 onClick={() => void refresh()}
-                aria-label="Refresh lobby"
-                title="Refresh lobby"
+                aria-label={t("Refresh lobby")}
+                title={t("Refresh lobby")}
               >
                 <RefreshCw size={17} />
               </button>
@@ -247,27 +253,27 @@ export function LobbyPage() {
                 <LumenToken color="#f4b64a" size={34} />
               </div>
               <div className="active-banner__copy">
-                <strong>You still have a seat at “{activeTable.name}”</strong>
+                <strong>{t("You still have a seat at “{table}”", { table: activeTableName })}</strong>
                 <span>
                   {activeTable.status === "waiting"
-                    ? "The table is waiting for the game to begin."
-                    : "A round is in progress — jump back in before the others finish the story."}
+                    ? t("The table is waiting for the game to begin.")
+                    : t("A round is in progress — jump back in before the others finish the story.")}
                 </span>
               </div>
               <Link to={`/table/${activeTable.id}`} className="btn btn--gold">
-                Return to table <ArrowRight size={16} aria-hidden="true" />
+                {t("Return to table")} <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           )}
 
-          <section className="lobby-stats" aria-label="Your game history at a glance">
+          <section className="lobby-stats" aria-label={t("Your game history at a glance")}>
             <div className="lobby-stat">
               <span className="lobby-stat__icon">
                 <Users size={17} aria-hidden="true" />
               </span>
               <div>
                 <span className="lobby-stat__value">{stats ? stats.gamesPlayed : "—"}</span>
-                <span className="lobby-stat__label">Games played</span>
+                <span className="lobby-stat__label">{t("Games played")}</span>
               </div>
             </div>
             <div className="lobby-stat">
@@ -276,7 +282,7 @@ export function LobbyPage() {
               </span>
               <div>
                 <span className="lobby-stat__value">{stats ? stats.wins : "—"}</span>
-                <span className="lobby-stat__label">Wins</span>
+                <span className="lobby-stat__label">{t("Wins")}</span>
               </div>
             </div>
             <div className="lobby-stat">
@@ -285,7 +291,7 @@ export function LobbyPage() {
               </span>
               <div>
                 <span className="lobby-stat__value">{stats ? formatPercent(stats.winRate) : "—"}</span>
-                <span className="lobby-stat__label">Win rate</span>
+                <span className="lobby-stat__label">{t("Win rate")}</span>
               </div>
             </div>
             <div className="lobby-stat">
@@ -294,16 +300,16 @@ export function LobbyPage() {
               </span>
               <div>
                 <span className="lobby-stat__value">{stats ? stats.bestScore : "—"}</span>
-                <span className="lobby-stat__label">Best light</span>
+                <span className="lobby-stat__label">{t("Best light")}</span>
               </div>
             </div>
             <Link to="/history" className="lobby-stats__link">
-              Full history <ArrowRight size={15} aria-hidden="true" />
+              {t("Full history")} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </section>
 
           <div className="lobby-toolbar">
-            <div className="tabs" role="tablist" aria-label="Filter tables">
+            <div className="tabs" role="tablist" aria-label={t("Filter tables")}>
               {FILTERS.map((item) => (
                 <button
                   key={item.id}
@@ -313,18 +319,18 @@ export function LobbyPage() {
                   className={`tab ${filter === item.id ? "is-active" : ""}`}
                   onClick={() => setFilter(item.id)}
                 >
-                  {item.label}
+                  {t(item.label)}
                   <span className="tab__count">{counts[item.id]}</span>
                 </button>
               ))}
             </div>
             <span className="lobby-toolbar__live">
-              <span className="live-dot" /> Live from the server
+              <span className="live-dot" /> {t("Live from the server")}
             </span>
           </div>
 
           {loading && !lobby ? (
-            <div className="table-grid" aria-label="Loading tables">
+            <div className="table-grid" aria-label={t("Loading tables")}>
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="table-card table-card--skeleton">
                   <span className="skeleton skeleton--pill" />
@@ -340,10 +346,10 @@ export function LobbyPage() {
               <span className="state-card__icon state-card__icon--error">
                 <WifiOff size={26} aria-hidden="true" />
               </span>
-              <h2>We couldn't reach the lobby</h2>
-              <p>{loadError}</p>
+              <h2>{t("We couldn't reach the lobby")}</h2>
+              <p>{t(loadError)}</p>
               <button type="button" className="btn btn--primary" onClick={() => void refresh()}>
-                <RefreshCw size={16} aria-hidden="true" /> Try again
+                <RefreshCw size={16} aria-hidden="true" /> {t("Try again")}
               </button>
             </div>
           ) : filtered.length === 0 ? (
@@ -369,8 +375,8 @@ export function LobbyPage() {
           )}
 
           <p className="lobby-footnote">
-            <Lock size={13} aria-hidden="true" /> Private tables stay out of this list — share their link
-            directly. Tables refresh live as friends arrive.
+            <Lock size={13} aria-hidden="true" />{" "}
+            {t("Private tables stay out of this list — share their link directly. Tables refresh live as friends arrive.")}
           </p>
         </div>
       </div>
@@ -380,7 +386,7 @@ export function LobbyPage() {
         onClose={() => setCreateOpen(false)}
         onCreated={(gameId) => {
           setCreateOpen(false);
-          notify("Your table is ready. Invite your players or add computer rivals.", "success");
+          notify(t("Your table is ready. Invite your players or add computer rivals."), "success");
           navigate(`/table/${gameId}`);
         }}
       />
@@ -399,6 +405,8 @@ function TableCard({
   joining: boolean;
   onJoin: () => void;
 }) {
+  const { t, tp, language } = useI18n();
+  const tableName = useTranslatedText(table.name);
   const isOpen = table.status === "waiting";
   const isFull = table.playerCount >= table.maxPlayers;
   const emptySeats = Math.max(0, table.maxPlayers - table.playerCount);
@@ -406,12 +414,14 @@ function TableCard({
   const isMember = table.isMember;
   const botCount = table.players.filter((p) => p.isBot).length;
   const deck = deckThemeById(table.deckTheme ?? "all");
+  const deckName = deckThemeName(t, deck.id);
+  const deckLabel = deckThemeDeckLabel(t, deck.id);
 
   let action: React.ReactNode;
   if (isMember) {
     action = (
       <button type="button" className="btn btn--primary btn--block" onClick={onJoin}>
-        Take your seat <ArrowRight size={16} aria-hidden="true" />
+        {t("Take your seat")} <ArrowRight size={16} aria-hidden="true" />
       </button>
     );
   } else if (canJoin) {
@@ -419,11 +429,11 @@ function TableCard({
       <button type="button" className="btn btn--primary btn--block" onClick={onJoin} disabled={joining}>
         {joining ? (
           <>
-            <Spinner size={16} /> Finding your seat…
+            <Spinner size={16} /> {t("Finding your seat…")}
           </>
         ) : (
           <>
-            Join table <ArrowRight size={16} aria-hidden="true" />
+            {t("Join table")} <ArrowRight size={16} aria-hidden="true" />
           </>
         )}
       </button>
@@ -431,13 +441,13 @@ function TableCard({
   } else if (!isOpen) {
     action = (
       <button type="button" className="btn btn--ghost btn--block" disabled>
-        Game in progress
+        {t("Game in progress")}
       </button>
     );
   } else {
     action = (
       <button type="button" className="btn btn--ghost btn--block" disabled>
-        Table full
+        {t("Table full")}
       </button>
     );
   }
@@ -449,29 +459,29 @@ function TableCard({
       <div className="table-card__top">
         <span className={`status-pill ${isOpen ? "status-pill--open" : "status-pill--playing"}`}>
           <span className="status-pill__dot" />
-          {isOpen ? "Open table" : "In progress"}
+          {isOpen ? t("Open table") : t("In progress")}
         </span>
         <span className="table-card__meta">
           {table.isPublic ? <Globe2 size={13} aria-hidden="true" /> : <Lock size={13} aria-hidden="true" />}
-          {table.isPublic ? "Public" : "Private"} · #{table.id}
+          {table.isPublic ? t("Public") : t("Private")} · #{table.id}
         </span>
       </div>
 
       <div className="table-card__title-row">
-        <h3>{table.name}</h3>
-        {isMember && <span className="you-badge">You're seated</span>}
+        <h3>{tableName}</h3>
+        {isMember && <span className="you-badge">{t("You're seated")}</span>}
       </div>
       <p className="table-card__host">
-        Hosted by <strong>{table.hostName ?? "a host"}</strong>
+        {t("Hosted by")} <strong>{table.hostName ?? t("a host")}</strong>
         {botCount > 0 && (
           <>
             {" "}
-            · {botCount} computer {botCount === 1 ? "rival" : "rivals"}
+            · {tp(botCount, "1 computer rival", "{count} computer rivals")}
           </>
         )}
       </p>
 
-      <div className="table-card__seats" aria-label={`${table.playerCount} of ${table.maxPlayers} seats filled`}>
+      <div className="table-card__seats" aria-label={t("{filled} of {total} seats filled", { filled: table.playerCount, total: table.maxPlayers })}>
         {table.players.map((player) => (
           <div key={player.id} className={`seat-chip ${player.isBot ? "seat-chip--bot" : ""}`}>
             <LumenToken color={player.color} size={30} />
@@ -486,7 +496,7 @@ function TableCard({
             <span className="seat-chip__empty-token">
               <Plus size={14} />
             </span>
-            <span className="seat-chip__name">Open seat</span>
+            <span className="seat-chip__name">{t("Open seat")}</span>
           </div>
         ))}
       </div>
@@ -497,21 +507,18 @@ function TableCard({
             <span key={index} className={index < table.playerCount ? "is-filled" : ""} />
           ))}
         </div>
-        <span
-          className="table-card__deck-wrap"
-          title={`${deck.name} deck · ${deck.count} cards`}
-        >
-          {table.playerCount}/{table.maxPlayers} seats · first to {table.targetScore} ·{" "}
+        <span className="table-card__deck-wrap" title={`${deckName} · ${t("{count} cards", { count: deck.count })}`}>
+          {table.playerCount}/{table.maxPlayers} {t("seats")} · {t("first to {target}", { target: table.targetScore })} ·{" "}
           <span className="table-card__deck">
             <span className="table-card__deck-dot" style={{ background: deck.accent }} />
-            {deck.id === "all" ? "Full deck" : `${deck.shortName} deck`}
+            {deckLabel}
           </span>
         </span>
       </div>
 
       <div className="table-card__footer">
         <span className="table-card__time">
-          <Clock3 size={14} aria-hidden="true" /> Opened {formatRelativeTime(table.createdAt)}
+          <Clock3 size={14} aria-hidden="true" /> {t("Opened {time}", { time: formatRelativeTime(table.createdAt, Date.now(), language) })}
         </span>
         {action}
       </div>
@@ -532,6 +539,7 @@ function EmptyLobby({
   onQuickPlay: () => void;
   quickStarting: boolean;
 }) {
+  const { t } = useI18n();
   const card = getCard(filter === "playing" ? "c18" : "c16");
   return (
     <div className="empty-lobby">
@@ -545,25 +553,27 @@ function EmptyLobby({
       <div className="empty-lobby__copy">
         <h2>
           {filter === "playing"
-            ? "No stories are unfolding just yet."
+            ? t("No stories are unfolding just yet.")
             : filter === "open"
               ? hasActive
-                ? "No other tables are open right now."
-                : "The tables are quiet… for now."
-              : "Nothing at the tables yet."}
+                ? t("No other tables are open right now.")
+                : t("The tables are quiet… for now.")
+              : t("Nothing at the tables yet.")}
         </h2>
         <p>
           {filter === "playing"
-            ? "Check back in a moment, or open a table of your own and be the first to deal."
-            : "Open a table, share the invite link with your favourite people, and add computer players if you need a few more voices around the fire."}
+            ? t("Check back in a moment, or open a table of your own and be the first to deal.")
+            : t(
+                "Open a table, share the invite link with your favourite people, and add computer players if you need a few more voices around the fire.",
+              )}
         </p>
         <div className="empty-lobby__actions">
           <button type="button" className="btn btn--primary btn--lg" onClick={onCreate}>
-            <Plus size={18} aria-hidden="true" /> Create the first table
+            <Plus size={18} aria-hidden="true" /> {t("Create the first table")}
           </button>
           <button type="button" className="btn btn--ghost btn--lg" onClick={onQuickPlay} disabled={quickStarting}>
             {quickStarting ? <Spinner size={17} /> : <Bot size={18} aria-hidden="true" />}
-            {quickStarting ? "Finding rivals…" : "Quick play vs computers"}
+            {quickStarting ? t("Finding rivals…") : t("Quick play vs computers")}
           </button>
         </div>
       </div>

@@ -11,9 +11,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Brand } from "../components/Brand";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { Spinner } from "../components/Spinner";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { useI18n } from "../i18n/LanguageContext";
 import { ApiError } from "../lib/api";
 import { getCard } from "../../shared/cards";
 
@@ -44,6 +46,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const isRegister = mode === "register";
   const { user, loading, login, register } = useAuth();
   const { notify } = useToast();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = safeRedirect((location.state as { from?: string } | null)?.from);
@@ -58,11 +61,11 @@ export function AuthPage({ mode }: AuthPageProps) {
   const firstFieldRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = isRegister ? "Create your account · Loreglow" : "Sign in · Loreglow";
+    document.title = isRegister ? t("Create your account · Loreglow") : t("Sign in · Loreglow");
     return () => {
-      document.title = "Loreglow — Every picture keeps a secret";
+      document.title = t("Loreglow — Every picture keeps a secret");
     };
-  }, [isRegister]);
+  }, [isRegister, t]);
 
   useEffect(() => {
     firstFieldRef.current?.focus();
@@ -106,23 +109,24 @@ export function AuthPage({ mode }: AuthPageProps) {
     try {
       if (isRegister) {
         await register({ username: username.trim(), displayName: displayName.trim(), password });
-        notify("Welcome to the table! Your account is ready.", "success");
+        notify(t("Welcome to the table! Your account is ready."), "success");
       } else {
         await login({ username: username.trim(), password });
-        notify("Welcome back. The cards missed you.", "success");
+        notify(t("Welcome back. The cards missed you."), "success");
       }
       navigate(redirectTo, { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
+        const message = t(error.message);
         if (error.code === "USERNAME_TAKEN") {
-          setErrors({ username: error.message });
+          setErrors({ username: message });
         } else if (error.code === "INVALID_CREDENTIALS" || error.code === "VALIDATION") {
-          setFormError(error.message);
+          setFormError(message);
         } else {
-          setFormError(error.message);
+          setFormError(message);
         }
       } else {
-        setFormError("Something went wrong. Please try again.");
+        setFormError(t("Something went wrong. Please try again."));
       }
     } finally {
       setSubmitting(false);
@@ -139,7 +143,7 @@ export function AuthPage({ mode }: AuthPageProps) {
           <div className="auth-art__top">
             <Brand />
             <Link to="/" className="auth-art__back">
-              <ArrowLeft size={15} /> Back to home
+              <ArrowLeft size={15} /> {t("Back to home")}
             </Link>
           </div>
 
@@ -157,26 +161,30 @@ export function AuthPage({ mode }: AuthPageProps) {
           <div className="auth-art__quote">
             <span className="auth-art__quote-mark">“</span>
             <blockquote>
-              The best clues live somewhere between <em>too obvious</em> and <em>too strange.</em>
+              {t("The best clues live somewhere between")} <em>{t("too obvious")}</em> {t("and")}{" "}
+              <em>{t("too strange.")}</em>
             </blockquote>
-            <p>— every Lorekeeper, eventually</p>
+            <p>— {t("every Lorekeeper, eventually")}</p>
           </div>
         </aside>
 
         <section className="auth-panel">
           <div className="auth-panel__inner">
-            <div className="auth-panel__mobile-brand">
-              <Brand />
+            <div className="auth-panel__topline">
+              <div className="auth-panel__mobile-brand">
+                <Brand />
+              </div>
+              <LanguageSwitcher compact />
             </div>
             <span className="eyebrow eyebrow--plain">
               <Sparkles size={14} aria-hidden="true" />
-              {isRegister ? "Pull up a chair" : "Welcome back"}
+              {isRegister ? t("Pull up a chair") : t("Welcome back")}
             </span>
-            <h1>{isRegister ? "Join the table." : "Good to see you, Lorekeeper."}</h1>
+            <h1>{isRegister ? t("Join the table.") : t("Good to see you, Lorekeeper.")}</h1>
             <p className="auth-panel__lead">
               {isRegister
-                ? "One account keeps your tables, your history and your favourite rivalries in one place."
-                : "Sign in to find your lobby, rejoin a table or catch up on your past games."}
+                ? t("One account keeps your tables, your history and your favourite rivalries in one place.")
+                : t("Sign in to find your lobby, rejoin a table or catch up on your past games.")}
             </p>
 
             <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -188,7 +196,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
               {isRegister && (
                 <div className={`field ${errors.displayName ? "has-error" : ""}`}>
-                  <label htmlFor="displayName">Display name</label>
+                  <label htmlFor="displayName">{t("Display name")}</label>
                   <div className="field__control">
                     <Smile size={18} aria-hidden="true" />
                     <input
@@ -201,7 +209,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                         setDisplayName(event.target.value);
                         if (errors.displayName) setErrors((e) => ({ ...e, displayName: undefined }));
                       }}
-                      placeholder="How friends will see you"
+                      placeholder={t("How friends will see you")}
                       maxLength={32}
                       autoComplete="nickname"
                       aria-invalid={Boolean(errors.displayName)}
@@ -210,16 +218,16 @@ export function AuthPage({ mode }: AuthPageProps) {
                   </div>
                   {errors.displayName ? (
                     <p className="field__error" id="displayName-error">
-                      {errors.displayName}
+                      {t(errors.displayName)}
                     </p>
                   ) : (
-                    <p className="field__hint">Shown on tables and in the scoreboard.</p>
+                    <p className="field__hint">{t("Shown on tables and in the scoreboard.")}</p>
                   )}
                 </div>
               )}
 
               <div className={`field ${errors.username ? "has-error" : ""}`}>
-                <label htmlFor="username">Username</label>
+                <label htmlFor="username">{t("Username")}</label>
                 <div className="field__control">
                   <AtSign size={18} aria-hidden="true" />
                   <input
@@ -232,7 +240,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                       setUsername(event.target.value);
                       if (errors.username) setErrors((e) => ({ ...e, username: undefined }));
                     }}
-                    placeholder={isRegister ? "e.g. moonboat_mira" : "Your username"}
+                    placeholder={isRegister ? t("e.g. moonboat_mira") : t("Your username")}
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -243,13 +251,13 @@ export function AuthPage({ mode }: AuthPageProps) {
                 </div>
                 {errors.username && (
                   <p className="field__error" id="username-error">
-                    {errors.username}
+                    {t(errors.username)}
                   </p>
                 )}
               </div>
 
               <div className={`field ${errors.password ? "has-error" : ""}`}>
-                <label htmlFor="password">Password</label>
+                <label htmlFor="password">{t("Password")}</label>
                 <div className="field__control">
                   <Lock size={18} aria-hidden="true" />
                   <input
@@ -261,7 +269,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                       setPassword(event.target.value);
                       if (errors.password) setErrors((e) => ({ ...e, password: undefined }));
                     }}
-                    placeholder={isRegister ? "At least 8 characters" : "Your password"}
+                    placeholder={isRegister ? t("At least 8 characters") : t("Your password")}
                     autoComplete={isRegister ? "new-password" : "current-password"}
                     maxLength={72}
                     aria-invalid={Boolean(errors.password)}
@@ -271,14 +279,14 @@ export function AuthPage({ mode }: AuthPageProps) {
                     type="button"
                     className="field__toggle"
                     onClick={() => setShowPassword((visible) => !visible)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={showPassword ? t("Hide password") : t("Show password")}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
                 {errors.password && (
                   <p className="field__error" id="password-error">
-                    {errors.password}
+                    {t(errors.password)}
                   </p>
                 )}
               </div>
@@ -286,12 +294,12 @@ export function AuthPage({ mode }: AuthPageProps) {
               <button type="submit" className="btn btn--primary btn--lg auth-form__submit" disabled={submitting}>
                 {submitting ? (
                   <>
-                    <Spinner size={18} label={isRegister ? "Creating account" : "Signing in"} />
-                    {isRegister ? "Setting your place…" : "Opening the door…"}
+                    <Spinner size={18} label={isRegister ? t("Creating account") : t("Signing in")} />
+                    {isRegister ? t("Setting your place…") : t("Opening the door…")}
                   </>
                 ) : (
                   <>
-                    {isRegister ? "Create my account" : "Sign in"}
+                    {isRegister ? t("Create my account") : t("Sign in")}
                     <ArrowRight size={18} aria-hidden="true" />
                   </>
                 )}
@@ -299,15 +307,15 @@ export function AuthPage({ mode }: AuthPageProps) {
             </form>
 
             <p className="auth-switch">
-              {isRegister ? "Already have an account?" : "New around here?"}{" "}
+              {isRegister ? t("Already have an account?") : t("New around here?")}{" "}
               <Link to={isRegister ? "/login" : "/register"} state={location.state}>
-                {isRegister ? "Sign in" : "Create an account"}
+                {isRegister ? t("Sign in") : t("Create an account")}
               </Link>
             </p>
 
             <p className="auth-panel__note">
               <Lock size={13} aria-hidden="true" />
-              Accounts live on this game server only. No emails, no tracking, just cards.
+              {t("Accounts live on this game server only. No emails, no tracking, just cards.")}
             </p>
           </div>
         </section>

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import {
   CARDS,
-  CARD_THEMES,
   DECK_THEMES,
   deckThemeById,
   getCard,
@@ -24,6 +23,15 @@ import { AppShell } from "../components/AppShell";
 import { CardBack } from "../components/CardBack";
 import { Modal } from "../components/Modal";
 import { StoryCard } from "../components/StoryCard";
+import { abstractCluesFor } from "../../shared/abstract-clues";
+import { useI18n } from "../i18n/LanguageContext";
+import { deckThemeDescription, deckThemeName } from "../i18n/content";
+import { useTranslatedText } from "../hooks/useTranslatedText";
+
+function GalleryClue({ clue }: { clue: string }) {
+  const translated = useTranslatedText(clue);
+  return <li>{translated}</li>;
+}
 
 function capitalize(value: string): string {
   return value.replace(/\b\w/g, (char) => char.toUpperCase());
@@ -47,19 +55,21 @@ function matchesQuery(card: CardDefinition, query: string): boolean {
   if (String(card.number) === needle) return true;
   if (card.title.toLowerCase().includes(needle)) return true;
   if (card.tags.some((tag) => tag.toLowerCase().includes(needle))) return true;
-  if (card.clues.some((clue) => clue.toLowerCase().includes(needle))) return true;
+  const clues = [...abstractCluesFor(card.id), ...card.clues];
+  if (clues.some((clue) => clue.toLowerCase().includes(needle))) return true;
   return false;
 }
 
 export function GalleryPage() {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [activeTheme, setActiveTheme] = useState<DeckThemeId>("all");
   const [activeMotif, setActiveMotif] = useState("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = "The Card Gallery · Loreglow";
-  }, []);
+    document.title = t("The Card Gallery · Loreglow");
+  }, [t]);
 
   const themeCards = useMemo(
     () => (activeTheme === "all" ? CARDS : CARDS.filter((card) => card.theme === activeTheme)),
@@ -121,24 +131,26 @@ export function GalleryPage() {
           <header className="gallery-hero">
             <div className="gallery-hero__copy">
               <span className="eyebrow eyebrow--plain">
-                <Images size={14} aria-hidden="true" /> The card gallery
+                <Images size={14} aria-hidden="true" /> {t("The card gallery")}
               </span>
               <h1>
-                {CARDS.length} windows into <em>other worlds.</em>
+                {t("{count} windows into", { count: CARDS.length })} <em>{t("other worlds.")}</em>
               </h1>
               <p>
-                Every card is an original illustration made for this game — no words on the art, no two
-                scenes alike. Explore the original Storybook Classics or step into five themed collections
-                of 36 cards: Cosmic Voyages, Enchanted Beasts, Cozy Hearth, Wild Earth and Dream Machines.
+                {t(
+                  "Every card is an original illustration made for this game — no words on the art, no two scenes alike. Explore the original Storybook Classics or step into five themed collections of 36 cards: Cosmic Voyages, Enchanted Beasts, Cozy Hearth, Wild Earth and Dream Machines.",
+                )}
               </p>
               <div className="gallery-hero__meta">
                 <span>
-                  <Sparkles size={14} aria-hidden="true" /> {CARDS.length} original cards
+                  <Sparkles size={14} aria-hidden="true" />{" "}
+                  {t("{count} original cards", { count: CARDS.length })}
                 </span>
                 <span>
-                  <Layers size={14} aria-hidden="true" /> {CARD_THEMES.length} collections
+                  <Layers size={14} aria-hidden="true" />{" "}
+                  {t("{count} collections", { count: DECK_THEMES.length })}
                 </span>
-                <span>36 cards in every themed deck</span>
+                <span>{t("36 cards in every themed deck")}</span>
               </div>
             </div>
             <div className="gallery-hero__art" aria-hidden="true">
@@ -153,7 +165,7 @@ export function GalleryPage() {
             </div>
           </header>
 
-          <div className="gallery-themes" role="tablist" aria-label="Card collections">
+          <div className="gallery-themes" role="tablist" aria-label={t("Card collections")}>
             {DECK_THEMES.map((theme) => (
               <button
                 key={theme.id}
@@ -165,7 +177,7 @@ export function GalleryPage() {
                 onClick={() => selectTheme(theme.id as DeckThemeId)}
               >
                 <span className="gallery-theme-tab__dot" aria-hidden="true" />
-                <span className="gallery-theme-tab__name">{theme.name}</span>
+                <span className="gallery-theme-tab__name">{deckThemeName(t, theme.id)}</span>
                 <span className="gallery-theme-tab__count">{theme.count}</span>
               </button>
             ))}
@@ -177,7 +189,7 @@ export function GalleryPage() {
               aria-hidden="true"
             />
             <p>
-              <strong>{activeThemeInfo.name}</strong> — {activeThemeInfo.description}
+              <strong>{deckThemeName(t, activeThemeInfo.id)}</strong> — {deckThemeDescription(t, activeThemeInfo.id)}
             </p>
           </div>
 
@@ -188,28 +200,33 @@ export function GalleryPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search a title, a motif, a clue idea…"
-                aria-label="Search cards"
+                placeholder={t("Search a title, a motif, a clue idea…")}
+                aria-label={t("Search cards")}
               />
               {query && (
-                <button type="button" className="gallery-search__clear" onClick={() => setQuery("")} aria-label="Clear search">
+                <button
+                  type="button"
+                  className="gallery-search__clear"
+                  onClick={() => setQuery("")}
+                  aria-label={t("Clear search")}
+                >
                   <X size={16} />
                 </button>
               )}
             </div>
             <span className="gallery-count" aria-live="polite">
-              Showing <strong>{filtered.length}</strong> of {CARDS.length} cards
+              {t("Showing")} <strong>{filtered.length}</strong> {t("of")} {CARDS.length} {t("cards")}
             </span>
           </div>
 
-          <div className="gallery-motifs" role="group" aria-label="Filter cards by motif">
+          <div className="gallery-motifs" role="group" aria-label={t("Filter cards by motif")}>
             <button
               type="button"
               className={`motif-chip ${activeMotif === "all" ? "is-active" : ""}`}
               onClick={() => setActiveMotif("all")}
               aria-pressed={activeMotif === "all"}
             >
-              All cards
+              {t("All cards")}
             </button>
             {topMotifs.map((motif) => (
               <button
@@ -229,13 +246,14 @@ export function GalleryPage() {
               <span className="gallery-empty__icon">
                 <Search size={26} aria-hidden="true" />
               </span>
-              <h2>No cards match that search.</h2>
+              <h2>{t("No cards match that search.")}</h2>
               <p>
-                Try a different word or collection, or clear the filters to wander through all {CARDS.length}{" "}
-                pictures again.
+                {t("Try a different word or collection, or clear the filters to wander through all {count} pictures again.", {
+                  count: CARDS.length,
+                })}
               </p>
               <button type="button" className="btn btn--primary" onClick={clearFilters}>
-                <RotateCcw size={16} aria-hidden="true" /> Clear filters
+                <RotateCcw size={16} aria-hidden="true" /> {t("Clear filters")}
               </button>
             </div>
           ) : (
@@ -247,7 +265,7 @@ export function GalleryPage() {
                     badgeNumber={card.number}
                     showTitleAlways
                     onClick={() => setOpenId(card.id)}
-                    ariaLabel={`Open card ${card.number}: ${card.title}`}
+                    ariaLabel={t("Open card {number}: {title}", { number: card.number, title: card.title })}
                   />
                 </div>
               ))}
@@ -256,9 +274,9 @@ export function GalleryPage() {
 
           <div className="gallery-footer-note">
             <p>
-              Looking for a place to play them?{" "}
+              {t("Looking for a place to play them?")}{" "}
               <Link to="/lobby" className="text-link">
-                Open the lobby <ArrowRight size={14} aria-hidden="true" />
+                {t("Open the lobby")} <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </p>
           </div>
@@ -270,7 +288,12 @@ export function GalleryPage() {
           title={openCard?.title ?? ""}
           subtitle={
             openCard
-              ? `Card ${openCard.number} of ${CARDS.length} · ${deckThemeById(openCard.theme).name} · ${openCard.tags.length} visual motifs`
+              ? t("Card {number} of {total} · {collection} · {count} visual motifs", {
+                  number: openCard.number,
+                  total: CARDS.length,
+                  collection: deckThemeName(t, openCard.theme),
+                  count: openCard.tags.length,
+                })
               : undefined
           }
           size="lg"
@@ -284,15 +307,15 @@ export function GalleryPage() {
                 <button
                   type="button"
                   className="gallery-lightbox__collection"
-                  style={{ "--deck-accent": CARD_THEMES.find((t) => t.id === openCard.theme)?.accent } as CSSProperties}
+                  style={{ "--deck-accent": deckThemeById(openCard.theme).accent } as CSSProperties}
                   onClick={() => {
                     selectTheme(openCard.theme);
                     setOpenId(null);
                   }}
-                  title="Show this collection"
+                  title={t("Show this collection")}
                 >
                   <Layers size={13} aria-hidden="true" />
-                  {CARD_THEMES.find((t) => t.id === openCard.theme)?.name}
+                  {deckThemeName(t, openCard.theme)}
                 </button>
                 <div className="gallery-lightbox__tags">
                   {openCard.tags.map((tag) => (
@@ -304,7 +327,7 @@ export function GalleryPage() {
                         setActiveMotif(tag);
                         setOpenId(null);
                       }}
-                      title={`Show cards with the motif “${tag}”`}
+                      title={t("Show cards with the motif “{motif}”", { motif: tag })}
                     >
                       {capitalize(tag)}
                     </button>
@@ -312,16 +335,17 @@ export function GalleryPage() {
                 </div>
                 <div className="gallery-lightbox__clues">
                   <h3>
-                    <Quote size={15} aria-hidden="true" /> Clue ideas from this deck
+                    <Quote size={15} aria-hidden="true" /> {t("Clue ideas from this deck")}
                   </h3>
                   <ul>
-                    {openCard.clues.map((clue) => (
-                      <li key={clue}>{clue}</li>
+                    {abstractCluesFor(openCard.id).map((clue) => (
+                      <GalleryClue key={clue} clue={clue} />
                     ))}
                   </ul>
                   <p>
-                    In a real game, any word or phrase goes — these are just sparks to show how the
-                    picture plays with language. Computer Lorekeepers draw from this list.
+                    {t(
+                      "In a real game, any word or phrase goes — these are just sparks to show how the picture plays with language. Computer Lorekeepers draw from this list.",
+                    )}
                   </p>
                 </div>
                 <div className="gallery-lightbox__nav">
@@ -330,9 +354,9 @@ export function GalleryPage() {
                     className="btn btn--ghost btn--sm"
                     onClick={() => step(-1)}
                     disabled={filtered.length < 2}
-                    aria-label="Previous card"
+                    aria-label={t("Previous card")}
                   >
-                    <ArrowLeft size={15} aria-hidden="true" /> Previous
+                    <ArrowLeft size={15} aria-hidden="true" /> {t("Previous")}
                   </button>
                   <span>
                     {openIndex >= 0 ? openIndex + 1 : "–"} / {filtered.length}
@@ -342,9 +366,9 @@ export function GalleryPage() {
                     className="btn btn--ghost btn--sm"
                     onClick={() => step(1)}
                     disabled={filtered.length < 2}
-                    aria-label="Next card"
+                    aria-label={t("Next card")}
                   >
-                    Next <ArrowRight size={15} aria-hidden="true" />
+                    {t("Next")} <ArrowRight size={15} aria-hidden="true" />
                   </button>
                 </div>
               </div>

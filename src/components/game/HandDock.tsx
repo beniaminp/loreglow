@@ -2,6 +2,7 @@ import { Check, Send } from "lucide-react";
 import { getCard } from "../../../shared/cards";
 import { StoryCard } from "../StoryCard";
 import { Spinner } from "../Spinner";
+import { useI18n } from "../../i18n/LanguageContext";
 
 interface HandDockProps {
   cardIds: string[];
@@ -30,23 +31,24 @@ export function HandDock({
   confirmDisabled = false,
   footnote,
 }: HandDockProps) {
+  const { t, tp } = useI18n();
   const sorted = [...cardIds].sort((a, b) => getCard(a).number - getCard(b).number);
   const showConfirm = Boolean(confirmLabel && onConfirm);
 
   return (
-    <section className={`hand-dock ${selectable ? "hand-dock--selectable" : "hand-dock--static"}`} aria-label="Your hand">
+    <section className={`hand-dock ${selectable ? "hand-dock--selectable" : "hand-dock--static"}`} aria-label={t("Your hand")}>
       <div className="hand-dock__bar">
         <div className="hand-dock__title">
-          <span className="hand-dock__eyebrow">Your hand</span>
+          <span className="hand-dock__eyebrow">{t("Your hand")}</span>
           <span className="hand-dock__count">
-            {cardIds.length} {cardIds.length === 1 ? "card" : "cards"}
+            {tp(cardIds.length, "{count} card", "{count} cards")}
           </span>
         </div>
         <p className="hand-dock__hint">{hint}</p>
         {selectable && (
           <span className={`selection-pill ${selectedIds.length === maxSelectable ? "is-complete" : ""}`}>
             {selectedIds.length === maxSelectable && <Check size={13} strokeWidth={3} aria-hidden="true" />}
-            {selectedIds.length} of {maxSelectable} selected
+            {t("{selected} of {max} selected", { selected: selectedIds.length, max: maxSelectable })}
           </span>
         )}
       </div>
@@ -73,7 +75,7 @@ export function HandDock({
       </div>
 
       {(showConfirm || (selectable && footnote)) && (
-        <div className="hand-dock__actions">
+        <div className={`hand-dock__actions ${showConfirm ? "hand-dock__actions--confirm" : "hand-dock__actions--text"}`}>
           <span className="hand-dock__footnote">{footnote}</span>
           {showConfirm && (
             <button
@@ -83,7 +85,7 @@ export function HandDock({
               disabled={confirmDisabled || pending}
             >
               {pending ? <Spinner size={17} /> : <Send size={17} aria-hidden="true" />}
-              {pending ? "Sending…" : confirmLabel}
+              {pending ? t("Sending…") : confirmLabel}
             </button>
           )}
         </div>

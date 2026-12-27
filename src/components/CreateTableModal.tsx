@@ -4,6 +4,8 @@ import { DECK_THEMES, type DeckThemeId } from "../../shared/cards";
 import { Modal } from "./Modal";
 import { Spinner } from "./Spinner";
 import { api, ApiError } from "../lib/api";
+import { useI18n } from "../i18n/LanguageContext";
+import { deckThemeDescription, deckThemeName } from "../i18n/content";
 
 interface CreateTableModalProps {
   open: boolean;
@@ -19,6 +21,7 @@ const SEAT_OPTIONS = [
 ];
 
 export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalProps) {
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [isPublic, setIsPublic] = useState(true);
@@ -74,19 +77,19 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
       onClose={() => {
         if (!submitting) onClose();
       }}
-      title="Open a new table"
-      subtitle="Name it, choose how many seats to set out, then invite your players."
+      title={t("Open a new table")}
+      subtitle={t("Name it, choose how many seats to set out, then invite your players.")}
       size="md"
     >
       <form className="create-form" onSubmit={handleSubmit}>
         {error && (
           <div className="form-alert" role="alert">
-            {error}
+            {t(error)}
           </div>
         )}
 
         <div className="field">
-          <label htmlFor="table-name">Table name</label>
+          <label htmlFor="table-name">{t("Table name")}</label>
           <div className="field__control">
             <Sparkles size={18} aria-hidden="true" />
             <input
@@ -98,20 +101,22 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
                 setName(event.target.value);
                 if (error) setError("");
               }}
-              placeholder="Friday night at the Moonshine Café"
+              placeholder={t("Friday night at the Moonshine Café")}
               maxLength={40}
               autoComplete="off"
               aria-describedby="table-name-hint"
             />
           </div>
           <p className="field__hint" id="table-name-hint">
-            {name.trim().length > 0 ? `${name.trim().length}/40 characters` : "Pick something with a little atmosphere."}
+            {name.trim().length > 0
+              ? t("{count}/40 characters", { count: name.trim().length })
+              : t("Pick something with a little atmosphere.")}
           </p>
         </div>
 
         <fieldset className="choice-group">
           <legend>
-            <Users size={16} aria-hidden="true" /> How many seats?
+            <Users size={16} aria-hidden="true" /> {t("How many seats?")}
           </legend>
           <div className="seat-options">
             {SEAT_OPTIONS.map((option) => (
@@ -121,11 +126,11 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
                 className={`seat-option ${maxPlayers === option.seats ? "is-selected" : ""}`}
                 onClick={() => setMaxPlayers(option.seats)}
                 aria-pressed={maxPlayers === option.seats}
-                aria-label={`${option.label} players, ${option.note}`}
+                aria-label={`${t(option.label)} — ${t(option.note)}`}
               >
                 <span className="seat-option__number">{option.seats}</span>
-                <span className="seat-option__label">{option.label}</span>
-                <span className="seat-option__note">{option.note}</span>
+                <span className="seat-option__label">{t(option.label)}</span>
+                <span className="seat-option__note">{t(option.note)}</span>
               </button>
             ))}
           </div>
@@ -133,7 +138,7 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
 
         <fieldset className="choice-group">
           <legend>
-            <Layers size={16} aria-hidden="true" /> Which deck will you play?
+            <Layers size={16} aria-hidden="true" /> {t("Which deck will you play?")}
           </legend>
           <div className="theme-options">
             {DECK_THEMES.map((option) => (
@@ -144,24 +149,22 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
                 style={{ "--deck-accent": option.accent } as CSSProperties}
                 onClick={() => setTheme(option.id as DeckThemeId)}
                 aria-pressed={theme === option.id}
-                aria-label={`${option.name}, ${option.count} cards`}
+                aria-label={`${deckThemeName(t, option.id)}, ${option.count} ${t("cards")}`}
               >
                 <span className="theme-option__dot" aria-hidden="true" />
                 <span className="theme-option__text">
-                  <strong>{option.name}</strong>
-                  <small>{option.count} cards</small>
+                  <strong>{deckThemeName(t, option.id)}</strong>
+                  <small>{t("{count} cards", { count: option.count })}</small>
                 </span>
               </button>
             ))}
           </div>
-          <p className="theme-options__hint">
-            {DECK_THEMES.find((option) => option.id === theme)?.description}
-          </p>
+          <p className="theme-options__hint">{deckThemeDescription(t, theme)}</p>
         </fieldset>
 
         <fieldset className="choice-group">
           <legend>
-            <Globe2 size={16} aria-hidden="true" /> Who can find it?
+            <Globe2 size={16} aria-hidden="true" /> {t("Who can find it?")}
           </legend>
           <div className="visibility-options">
             <button
@@ -174,8 +177,8 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
                 <Globe2 size={19} aria-hidden="true" />
               </span>
               <span>
-                <strong>Public table</strong>
-                <small>Listed in the lobby for anyone to join.</small>
+                <strong>{t("Public table")}</strong>
+                <small>{t("Listed in the lobby for anyone to join.")}</small>
               </span>
             </button>
             <button
@@ -188,8 +191,8 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
                 <Lock size={19} aria-hidden="true" />
               </span>
               <span>
-                <strong>Private table</strong>
-                <small>Hidden from the lobby — join by invite link.</small>
+                <strong>{t("Private table")}</strong>
+                <small>{t("Hidden from the lobby — join by invite link.")}</small>
               </span>
             </button>
           </div>
@@ -197,20 +200,20 @@ export function CreateTableModal({ open, onClose, onCreated }: CreateTableModalP
 
         <div className="create-form__note">
           <Bot size={17} aria-hidden="true" />
-          <p>Friends scarce? You can add computer players in the waiting room to fill empty seats.</p>
+          <p>{t("Friends scarce? You can add computer players in the waiting room to fill empty seats.")}</p>
         </div>
 
         <div className="modal-actions">
           <button type="button" className="btn btn--ghost" onClick={onClose} disabled={submitting}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" className="btn btn--primary" disabled={submitting}>
             {submitting ? (
               <>
-                <Spinner size={17} /> Setting the table…
+                <Spinner size={17} /> {t("Setting the table…")}
               </>
             ) : (
-              "Create table"
+              t("Create table")
             )}
           </button>
         </div>

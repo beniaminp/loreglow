@@ -16,6 +16,14 @@ import {
 import type { Store } from "./db";
 import { GameError } from "./game/engine";
 import type { GameManager } from "./manager";
+import {
+  createTranslator,
+  MAX_TRANSLATE_TEXT_LENGTH,
+  TranslationError,
+  TranslationInputError,
+  type LanguageCode,
+  type Translator,
+} from "./translate";
 
 export class HttpError extends Error {
   status: number;
@@ -83,6 +91,20 @@ const quickPlaySchema = z.object({
   theme: themeIdSchema.optional().default("all"),
 });
 
+const languageCodeSchema = z.enum(["en", "ro", "nl"], {
+  errorMap: () => ({ message: "Language must be one of: en, ro, nl." }),
+});
+
+const translateSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Enter some text to translate.")
+    .max(MAX_TRANSLATE_TEXT_LENGTH, `Text to translate must be at most ${MAX_TRANSLATE_TEXT_LENGTH} characters.`),
+  target: languageCodeSchema,
+  source: languageCodeSchema.optional(),
+});
+
 function parseId(raw: string): number {
   if (!/^\d+$/.test(raw)) throw new HttpError(404, "TABLE_NOT_FOUND", "That table no longer exists.");
   const id = Number(raw);
@@ -119,7 +141,38 @@ function checkAuthRateLimit(ip: string): void {
   }
 }
 
-export function createApiRouter(store: Store, manager: GameManager): Router {
+// Small in-memory throttle for outbound translation requests.
+const translateAttempts = new Map<string, { count: number; resetAt: number }>();
+const TRANSLATE_WINDOW_MS = 60 * 1000;
+const TRANSLATE_MAX_REQUESTS = 120;
+
+function checkTranslateRateLimit(ip: string): void {
+  const now = Date.now();
+  const entry = translateAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    if (translateAttempts.size >= 5000) {
+      for (const [key, value] of translateAttempts) {
+        if (value.resetAt <= now) translateAttempts.delete(key);
+      }
+    }
+    translateAttempts.set(ip, { count: 1, resetAt: now + TRANSLATE_WINDOW_MS });
+    return;
+  }
+  entry.count += 1;
+  if (entry.count > TRANSLATE_MAX_REQUESTS) {
+    throw new HttpError(
+      429,
+      "RATE_LIMITED",
+      "Too many translation requests. Please wait a moment and try again.",
+    );
+  }
+}
+
+export function createApiRouter(
+  store: Store,
+  manager: GameManager,
+  translator: Translator = createTranslator(),
+): Router {
   const router = Router();
 
   router.get("/health", (_req, res) => {
@@ -328,6 +381,20 @@ export function createApiRouter(store: Store, manager: GameManager): Router {
     res.json(store.getHistory(req.user!.id, 100));
   });
 
+  // ---------------------------------------------------------------------------
+  // Translation (public: gallery and table names may be viewed without a session)
+  // ---------------------------------------------------------------------------
+
+  router.post(
+    "/translate",
+    asyncHandler(async (req, res) => {
+      checkTranslateRateLimit(req.ip ?? "local");
+      const body = parseBody(translateSchema, req.body ?? {});
+      const result = await translator.translate(body.text, body.target as LanguageCode, body.source as LanguageCode | undefined);
+      res.json(result);
+    }),
+  );
+
   router.use((_req, res) => {
     res.status(404).json({ error: "API route not found.", code: "NOT_FOUND" });
   });
@@ -348,6 +415,14 @@ export function errorMiddleware(
   }
   if (error instanceof HttpError) {
     res.status(error.status).json({ error: error.message, code: error.code, ...(error.data ?? {}) });
+    return;
+  }
+  if (error instanceof TranslationError) {
+    res.status(502).json({ error: error.message, code: error.code });
+    return;
+  }
+  if (error instanceof TranslationInputError) {
+    res.status(400).json({ error: error.message, code: error.code });
     return;
   }
   if (error instanceof SyntaxError && "body" in error) {

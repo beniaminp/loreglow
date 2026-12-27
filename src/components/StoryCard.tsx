@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { getCard } from "../../shared/cards";
+import { useI18n } from "../i18n/LanguageContext";
 
 interface StoryCardProps {
   cardId: string;
@@ -33,6 +34,7 @@ export function StoryCard({
   ariaLabel,
   children,
 }: StoryCardProps) {
+  const { t } = useI18n();
   const card = getCard(cardId);
   const interactive = typeof onClick === "function";
   const classes = [
@@ -77,7 +79,7 @@ export function StoryCard({
         onClick={onClick}
         disabled={disabled}
         aria-pressed={selected}
-        aria-label={ariaLabel ?? `${card.title}${selected ? ", selected" : ""}`}
+        aria-label={ariaLabel ?? `${card.title}${selected ? `, ${t("selected")}` : ""}`}
       >
         {content}
       </button>

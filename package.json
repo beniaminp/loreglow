@@ -2,7 +2,7 @@
   "name": "loreglow",
   "version": "1.0.0",
   "private": true,
-  "description": "Loreglow — an original real-time multiplayer story-weaving board game with 264 original illustrated cards across six collections, themed decks, computer rivals, accounts, public tables and history.",
+  "description": "Loreglow — an original real-time multiplayer story-weaving board game with 264 illustrated cards, English/Romanian/Dutch interface, automatic clue translation, abstract computer rivals and mobile-first play.",
   "type": "module",
   "engines": {
     "node": ">=22"

@@ -3371,6 +3371,8 @@
 
 .score-track__token {
   position: absolute;
+  top: var(--track-top, 6px);
+  transform: translateX(calc(-50% + var(--track-shift, 0px)));
   z-index: 2;
   transition: left 0.55s var(--ease-out), top 0.35s var(--ease-out), transform 0.35s var(--ease-out);
   filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.45));
@@ -3533,5 +3535,1354 @@
   .phase-step__line {
     width: 5px;
     margin: 0 2px;
+  }
+}
+
+/* ==========================================================================
+   Mobile gameplay (phones, <=760px)
+   Immersive, single-viewport table: clue + table cards + hand stay together.
+   Desktop and tablet layouts above are intentionally untouched.
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* Immersive chrome: hide the global site header/footer while a game is open. */
+  body.game-immersive .site-header,
+  body.game-immersive .site-footer {
+    display: none;
+  }
+
+  body.game-immersive .app-shell {
+    min-height: 100dvh;
+  }
+
+  body.game-immersive .app-main {
+    min-height: 0;
+  }
+
+  /* Keep toasts clear of the sticky hand dock and vote bar. */
+  body.game-immersive .toast-stack {
+    top: calc(6px + env(safe-area-inset-top));
+    right: 8px;
+    bottom: auto;
+    left: 8px;
+    align-items: stretch;
+    max-width: none;
+  }
+
+  .game-page {
+    padding: 5px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .game-page .container--wide {
+    width: min(100% - 16px, var(--container-wide));
+  }
+
+  /* ---- Compact game header ------------------------------------------------ */
+  .game-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title actions"
+      "phase phase";
+    align-items: center;
+    gap: 5px 8px;
+    margin-bottom: 7px;
+  }
+
+  .game-header__title {
+    grid-area: title;
+    flex: initial;
+    min-width: 0;
+  }
+
+  .game-header__eyebrow {
+    display: none;
+  }
+
+  .game-header__name-row {
+    gap: 6px;
+  }
+
+  .game-header__name-row h1 {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .round-pill {
+    padding: 3px 8px;
+    font-size: 10px;
+  }
+
+  .game-header__phase {
+    grid-area: phase;
+    order: initial;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .game-header__actions {
+    grid-area: actions;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .game-header__actions .game-header__icon-btn,
+  .game-header__actions .reaction-picker .btn {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
+    gap: 0;
+    border-radius: 50%;
+  }
+
+  .game-header__actions .game-header__icon-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .game-header__btn-label,
+  .reaction-picker__label {
+    display: none;
+  }
+
+  .phase-stepper {
+    width: 100%;
+    justify-content: space-between;
+    padding: 2px 6px;
+    border-radius: 12px;
+  }
+
+  .phase-step {
+    gap: 3px;
+  }
+
+  .phase-step__dot {
+    width: 18px;
+    height: 18px;
+  }
+
+  .phase-step__dot svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .phase-step__label {
+    font-size: 9px;
+    letter-spacing: 0.01em;
+  }
+
+  .phase-step__line {
+    width: 6px;
+    margin: 0 2px;
+  }
+
+  .connection-banner {
+    padding: 7px 10px;
+    margin-bottom: 7px;
+    border-radius: 12px;
+    font-size: 11.5px;
+  }
+
+  /* ---- Slim Constellation Track ------------------------------------------ */
+  .score-track {
+    margin-bottom: 6px;
+    padding: 5px 10px 4px;
+    border-radius: 14px;
+  }
+
+  .score-track__head {
+    display: none;
+  }
+
+  .score-track__rail {
+    height: 40px;
+    margin: 0 10px;
+  }
+
+  .score-track__line {
+    top: 29px;
+    height: 3px;
+  }
+
+  .score-track__node {
+    top: 29px;
+  }
+
+  .score-track__dot {
+    width: 9px;
+    height: 9px;
+    margin-top: -3px;
+    border-width: 2px;
+  }
+
+  .score-track__label {
+    margin-top: 3px;
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .score-track__token {
+    top: var(--track-top-sm, 0px);
+    transform: translateX(calc(-50% + var(--track-shift-sm, 0px)));
+  }
+
+  .score-track__token .lumen-token {
+    width: 20px;
+    height: 20px;
+  }
+
+  .score-track__token.is-keeper::after {
+    top: -3px;
+    right: -2px;
+    width: 7px;
+    height: 7px;
+    border-width: 1px;
+  }
+
+  /* ---- Compact horizontal player score chips ----------------------------- */
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "sidebar"
+      "stage";
+    gap: 6px;
+  }
+
+  .game-sidebar {
+    padding: 5px 6px;
+    border-radius: 14px;
+  }
+
+  .score-list {
+    display: flex;
+    flex-direction: row;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 0;
+    scrollbar-width: none;
+  }
+
+  .score-list::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
+  .score-row {
+    flex: 1 1 0;
+    min-width: 74px;
+    min-height: 38px;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border-radius: 11px;
+  }
+
+  .score-row__avatar .lumen-token {
+    width: 22px;
+    height: 22px;
+  }
+
+  .score-row__crown {
+    right: -3px;
+    bottom: -2px;
+    width: 14px;
+    height: 14px;
+    border-width: 1px;
+  }
+
+  .score-row__crown svg {
+    width: 8px;
+    height: 8px;
+  }
+
+  .score-row__top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .score-row__name {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 10px;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .score-row__name em {
+    margin-left: 2px;
+    font-size: 6.5px;
+  }
+
+  .score-row__name > svg,
+  .score-row .mini-flag {
+    display: none;
+  }
+
+  .score-row__score {
+    font-size: 15px;
+    line-height: 1.05;
+  }
+
+  .score-row__progress,
+  .score-status {
+    display: none;
+  }
+
+  /* ---- Clue banner (all phases on phones) -------------------------------- */
+  .clue-banner {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    border-radius: 14px;
+  }
+
+  .clue-banner__mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .clue-banner__mark svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .clue-banner__label {
+    margin-bottom: 0;
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    line-height: 1.1;
+  }
+
+  .clue-banner blockquote,
+  .clue-banner--compact blockquote {
+    font-size: 16px;
+    line-height: 1.16;
+  }
+
+  .clue-banner:not(.clue-banner--compact) .clue-banner__by,
+  .clue-banner--compact .clue-banner__by {
+    align-self: center;
+    justify-self: auto;
+    padding: 0;
+    margin-left: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .clue-banner__by span {
+    display: none;
+  }
+
+  .clue-banner__by .lumen-token {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* ---- Hand dock: sticky bottom, 3x2 hand of comfortably tappable cards --- */
+  .hand-dock {
+    position: static;
+    margin-top: 6px;
+    padding: 7px 8px 7px;
+    border-radius: 17px;
+    background: linear-gradient(180deg, rgba(26, 21, 56, 0.97), rgba(12, 9, 29, 0.985));
+    box-shadow:
+      0 14px 30px -20px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .storyteller-view .hand-dock,
+  .planning-view .hand-dock {
+    margin-top: 0;
+  }
+
+  .hand-dock__bar {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px 8px;
+    margin-bottom: 2px;
+  }
+
+  .hand-dock__title {
+    gap: 5px;
+  }
+
+  .hand-dock__eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.11em;
+  }
+
+  .hand-dock__count {
+    font-size: 10px;
+  }
+
+  .hand-dock__hint {
+    display: none;
+  }
+
+  .selection-pill {
+    padding: 3px 8px;
+    gap: 3px;
+    font-size: 10px;
+  }
+
+  .selection-pill svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .hand-scroll {
+    overflow: visible;
+    padding: 8px 0 1px;
+    margin: 0;
+  }
+
+  .hand-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .hand-card {
+    flex: 0 0 calc((100% - 14px) / 3);
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .hand-card .story-card__frame {
+    padding: 4px;
+    border-radius: 13px;
+  }
+
+  .hand-card .story-card__art {
+    border-radius: 9px;
+  }
+
+  .hand-card .story-card__check {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .hand-card .story-card__check svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .hand-card.is-interactive:hover {
+    transform: none;
+  }
+
+  .hand-card.is-selected,
+  .hand-card.is-selected.is-disabled,
+  .hand-card.is-selected:hover {
+    transform: translateY(-4px);
+  }
+
+  .hand-dock__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .hand-dock__actions--text {
+    display: none;
+  }
+
+  .hand-dock__footnote {
+    display: none;
+  }
+
+  .hand-dock__actions .btn {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+
+  /* ---- Storytelling: Lorekeeper console ---------------------------------- */
+  .storyteller-console {
+    margin-bottom: 7px;
+    padding: 10px 10px 9px;
+    border-radius: 17px;
+  }
+
+  .storyteller-console__head {
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+
+  .storyteller-console__badge {
+    padding: 3px 8px;
+    gap: 4px;
+    font-size: 9px;
+  }
+
+  .storyteller-console__badge svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .storyteller-console__round {
+    font-size: 10px;
+  }
+
+  /* Decorative intro copy steps aside on phones so the clue + hand fit together. */
+  .storyteller-console h2,
+  .storyteller-console > p {
+    display: none;
+  }
+
+  .storyteller-console__label {
+    margin-bottom: 3px;
+    font-size: 10.5px;
+  }
+
+  .clue-input textarea {
+    height: 58px;
+    min-height: 58px;
+    resize: none;
+    padding: 8px 54px 8px 11px;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .clue-input textarea::placeholder {
+    font-size: 12.5px;
+  }
+
+  .clue-input__count {
+    right: 10px;
+    bottom: 8px;
+    font-size: 9.5px;
+  }
+
+  .storyteller-console__footer {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 7px;
+  }
+
+  .storyteller-console__hint {
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+  .storyteller-console__hint svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .storyteller-console__footer .btn {
+    flex-shrink: 0;
+    width: auto;
+    min-height: 38px;
+    padding: 9px 12px;
+    gap: 5px;
+    font-size: 12.5px;
+  }
+
+  /* ---- Storytelling: waiting Seeker -------------------------------------- */
+  .waiting-clue {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    grid-template-areas:
+      "orbit eyebrow"
+      "orbit title"
+      "orbit text";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 2px;
+    margin-bottom: 7px;
+    padding: 9px 11px;
+    border-radius: 16px;
+    text-align: left;
+  }
+
+  .waiting-clue__orbit {
+    grid-area: orbit;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+  }
+
+  .waiting-clue__orbit > svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .waiting-clue__ring,
+  .waiting-clue__spark {
+    display: none;
+  }
+
+  .waiting-clue .eyebrow {
+    grid-area: eyebrow;
+    justify-self: start;
+    gap: 4px;
+    font-size: 8.5px;
+  }
+
+  .waiting-clue .eyebrow svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .waiting-clue h2 {
+    grid-area: title;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.15;
+    text-align: left;
+  }
+
+  .waiting-clue > p {
+    grid-area: text;
+    max-width: none;
+    margin-top: 1px;
+    font-size: 11.5px;
+    line-height: 1.38;
+  }
+
+  .waiting-clue__tips {
+    display: none;
+  }
+
+  /* ---- Submitting: compact clue, instruction and gather strip ------------ */
+  .stage-instruction,
+  .stage-waiting {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 7px 9px;
+    border-radius: 13px;
+  }
+
+  .stage-instruction__icon,
+  .stage-waiting__spin,
+  .stage-waiting__check {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .stage-instruction__icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .stage-waiting__spin .spinner {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .stage-waiting__check svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .stage-instruction h2,
+  .stage-waiting h2 {
+    margin-bottom: 0;
+    font-size: 14.5px;
+    line-height: 1.2;
+  }
+
+  .stage-instruction p {
+    display: none;
+  }
+
+  .stage-waiting p {
+    margin-top: 2px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .table-gathering {
+    margin-bottom: 6px;
+    padding: 6px 8px;
+    border-radius: 14px;
+  }
+
+  .table-gathering__head {
+    margin-bottom: 4px;
+    gap: 2px 8px;
+  }
+
+  .table-gathering__label {
+    gap: 4px;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .table-gathering__label svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .table-gathering__count {
+    font-size: 9.5px;
+  }
+
+  .table-gathering__row {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 0;
+  }
+
+  .table-gathering__back {
+    width: 30px !important;
+    border-radius: 8px;
+  }
+
+  .table-gathering__back .card-back__inner {
+    border-radius: 5px;
+  }
+
+  .table-gathering__slot {
+    width: 30px !important;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+
+  .table-gathering__note {
+    display: none;
+  }
+
+  /* ---- Voting: 3-column table grid + sticky compact vote bar ------------- */
+  .voting-head {
+    margin: 0 0 6px;
+  }
+
+  .voting-head .eyebrow,
+  .voting-head p {
+    display: none;
+  }
+
+  .voting-head h2 {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .vote-grid,
+  .vote-grid--4 {
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 7px;
+    max-width: none;
+    margin: 0;
+    padding-top: 4px;
+  }
+
+  .vote-card,
+  .vote-grid--3 .vote-card,
+  .vote-grid--4 .vote-card,
+  .vote-grid--5 .vote-card,
+  .vote-grid--6 .vote-card {
+    flex: 0 0 calc((100% - 14px) / 3);
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .vote-card .story-card__frame {
+    padding: 4px;
+    border-radius: 13px;
+  }
+
+  .vote-card .story-card__art {
+    border-radius: 9px;
+  }
+
+  .vote-card .story-card__index {
+    top: 6px;
+    left: 6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .vote-card .story-card__corner {
+    top: 6px;
+    right: 6px;
+  }
+
+  .vote-card .card-ribbon--yours {
+    padding: 3px 5px;
+    font-size: 7.5px;
+  }
+
+  .vote-card .story-card__check {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .vote-card .story-card.is-selected,
+  .vote-card .story-card.is-selected:hover {
+    transform: translateY(-4px);
+  }
+
+  .vote-bar {
+    position: static;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 6px 8px;
+    border-radius: 14px;
+    background: rgba(21, 16, 46, 0.94);
+  }
+
+  .vote-bar__status {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .vote-bar__icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .vote-bar__icon svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .vote-bar__status p {
+    min-width: 0;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+
+  .vote-dots {
+    display: none;
+  }
+
+  .vote-bar > .btn {
+    width: 100%;
+    margin-left: 0;
+    min-height: 42px;
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+
+  /* ---- Weaving: compact interlude ---------------------------------------- */
+  .weaving-stage {
+    min-height: 0;
+    padding: 14px 12px 14px;
+    border-radius: 18px;
+  }
+
+  .weaving-stage .eyebrow {
+    font-size: 9px;
+  }
+
+  .weaving-stage h2 {
+    margin: 6px 0 4px;
+    font-size: 19px;
+  }
+
+  .weaving-stage > p {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .weaving-fan {
+    height: 156px;
+    margin: 0 auto;
+    transform: scale(0.7);
+    transform-origin: 50% 25%;
+  }
+
+  .weaving-stage__whisper {
+    margin-top: -24px;
+    font-size: 10.5px;
+  }
+
+  /* ---- Reveal: compact summary + 3-column cards; points scroll below ----- */
+  .reveal-view {
+    gap: 8px;
+  }
+
+  .result-banner {
+    gap: 8px;
+    padding: 8px 9px;
+    border-radius: 15px;
+  }
+
+  .result-banner__icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .result-banner__icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .result-banner > div:not(.result-banner__scores) {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .result-banner h2 {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  .result-banner p {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .result-banner__scores {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-left: 0;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .result-banner__label {
+    font-size: 8px;
+  }
+
+  .result-banner__score {
+    padding: 1px 6px 1px 2px;
+    gap: 3px;
+    font-size: 12px;
+  }
+
+  .result-banner__score .lumen-token {
+    width: 18px;
+    height: 18px;
+  }
+
+  .reveal-grid {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 6px;
+    padding-top: 0;
+  }
+
+  .reveal-card,
+  .reveal-grid--4 .reveal-card,
+  .reveal-grid--5 .reveal-card {
+    flex: 0 0 calc((100% - 12px) / 3);
+    min-width: 0;
+    max-width: none;
+    gap: 4px;
+  }
+
+  .reveal-card .story-card__frame {
+    padding: 3.5px;
+    border-radius: 11px;
+  }
+
+  .reveal-card .story-card__art {
+    border-radius: 8px;
+  }
+
+  .reveal-card .story-card__index {
+    top: 5px;
+    left: 5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .reveal-card .story-card__corner {
+    top: 5px;
+    right: 5px;
+  }
+
+  .reveal-card .card-ribbon {
+    padding: 2.5px 5px;
+    gap: 3px;
+    font-size: 7.5px;
+  }
+
+  .reveal-card .card-ribbon svg {
+    width: 8px;
+    height: 8px;
+  }
+
+  .reveal-card .story-card__title-veil {
+    padding: 16px 5px 5px;
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  .reveal-card__meta {
+    gap: 3px;
+    padding: 0 1px;
+  }
+
+  .reveal-card__owner {
+    gap: 2px 3px;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+
+  .reveal-card__owner .lumen-token {
+    width: 14px;
+    height: 14px;
+  }
+
+  .reveal-card__role {
+    display: none;
+  }
+
+  .reveal-card__pts {
+    font-size: 9px;
+  }
+
+  .reveal-card__votes {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 8.5px;
+  }
+
+  .reveal-card__votes-label {
+    display: none;
+  }
+
+  .voter-chip {
+    gap: 2px;
+    padding: 0 4px 0 0;
+    font-size: 8px;
+  }
+
+  .voter-chip .lumen-token {
+    width: 14px;
+    height: 14px;
+  }
+
+  .voter-chip span:last-child {
+    max-width: 58px;
+  }
+
+  .voter-empty {
+    padding-top: 0;
+    font-size: 8.5px;
+  }
+
+  .points-panel {
+    padding: 11px 9px 9px;
+    border-radius: 16px;
+  }
+
+  .points-panel__head {
+    margin-bottom: 6px;
+  }
+
+  .points-panel__head h3 {
+    font-size: 17px;
+  }
+
+  .points-row {
+    padding: 6px 6px;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .points-row .lumen-token {
+    width: 22px;
+    height: 22px;
+  }
+
+  .reveal-footer {
+    position: static;
+    gap: 6px 10px;
+    padding: 8px 9px;
+    border-radius: 14px;
+    background: rgba(21, 16, 46, 0.94);
+  }
+
+  .reveal-footer__timer {
+    min-width: 0;
+    flex: 1 1 130px;
+  }
+
+  .reveal-footer__timer-label {
+    font-size: 11px;
+  }
+
+  .reveal-footer > .btn {
+    min-height: 38px;
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+
+  /* ---- Finished screen: modest mobile tightening ------------------------- */
+  .finished-screen {
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+
+  .finished-hero {
+    padding: 22px 14px 18px;
+    border-radius: 20px;
+  }
+
+  .finished-hero__medal {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 8px;
+  }
+
+  .finished-hero__medal svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .finished-hero h2 {
+    margin: 8px 0 6px;
+    font-size: 28px;
+  }
+
+  .finished-hero__art img {
+    width: 104px;
+  }
+
+  .final-board,
+  .story-recap {
+    border-radius: 18px;
+  }
+
+  .final-row {
+    gap: 7px;
+    padding: 8px 7px;
+    border-radius: 12px;
+  }
+
+  .final-row__rank {
+    width: 18px;
+    font-size: 18px;
+  }
+
+  .final-row > .lumen-token {
+    width: 32px;
+    height: 32px;
+  }
+
+  .final-row__points strong {
+    font-size: 20px;
+  }
+
+  .finished-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .finished-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .reaction-floats {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Short phones (e.g. 360x740): keep clue + table + hand on one screen. */
+@media (max-width: 760px) and (max-height: 780px) {
+  .game-page {
+    padding-top: 4px;
+  }
+
+  .game-header {
+    margin-bottom: 5px;
+  }
+
+  .game-header__actions .game-header__icon-btn,
+  .game-header__actions .reaction-picker .btn {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+  }
+
+  .phase-stepper {
+    padding: 1px 6px;
+  }
+
+  .score-track {
+    padding: 3px 10px 3px;
+    margin-bottom: 5px;
+  }
+
+  .score-track__rail {
+    height: 37px;
+  }
+
+  .score-track__line,
+  .score-track__node {
+    top: 27px;
+  }
+
+  .game-sidebar {
+    padding: 4px 6px;
+  }
+
+  .score-row {
+    min-height: 36px;
+  }
+
+  .clue-banner {
+    padding: 6px 8px;
+    margin-bottom: 5px;
+  }
+
+  .stage-instruction,
+  .stage-waiting {
+    margin-bottom: 5px;
+    padding: 6px 8px;
+  }
+
+  .stage-instruction h2,
+  .stage-waiting h2 {
+    font-size: 13.5px;
+    line-height: 1.18;
+  }
+
+  .table-gathering {
+    margin-bottom: 5px;
+    padding: 5px 8px;
+  }
+
+  .table-gathering__head {
+    margin-bottom: 3px;
+  }
+
+  .table-gathering__back {
+    width: 28px !important;
+  }
+
+  .table-gathering__slot {
+    width: 28px !important;
+  }
+
+  .hand-dock {
+    padding: 6px 8px;
+  }
+
+  .hand-dock__bar {
+    margin-bottom: 1px;
+  }
+
+  .hand-scroll {
+    padding-top: 6px;
+  }
+
+  .hand-row {
+    gap: 6px;
+  }
+
+  .hand-card {
+    flex: 0 0 94px;
+  }
+
+  .hand-dock__actions {
+    margin-top: 5px;
+    padding-top: 5px;
+  }
+
+  .hand-dock__actions .btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .storyteller-console {
+    margin-bottom: 5px;
+    padding: 8px 9px;
+  }
+
+  .storyteller-console__head {
+    margin-bottom: 5px;
+  }
+
+  .clue-input textarea {
+    height: 52px;
+    min-height: 52px;
+  }
+
+  .storyteller-console__footer {
+    margin-top: 5px;
+  }
+
+  .storyteller-console__footer .btn {
+    min-height: 36px;
+    padding: 8px 11px;
+  }
+
+  .waiting-clue {
+    margin-bottom: 5px;
+    padding: 7px 10px;
+  }
+
+  .vote-grid,
+  .vote-grid--4 {
+    gap: 6px;
+    padding-top: 3px;
+  }
+
+  .vote-card,
+  .vote-grid--3 .vote-card,
+  .vote-grid--4 .vote-card,
+  .vote-grid--5 .vote-card,
+  .vote-grid--6 .vote-card {
+    flex-basis: calc((100% - 12px) / 3);
+  }
+
+  .vote-bar {
+    margin-top: 6px;
+    padding: 5px 8px;
+  }
+
+  .vote-bar__status p {
+    font-size: 10px;
+  }
+
+  .vote-bar > .btn {
+    min-height: 40px;
+    padding: 8px 14px;
   }
 }

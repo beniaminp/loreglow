@@ -19,8 +19,11 @@ import {
 } from "lucide-react";
 import type { GameView } from "../../../shared/types";
 import { REACTIONS, type ReactionEvent } from "../../../shared/reactions";
-import { CLUE_MAX_LENGTH, deckThemeById, getCard } from "../../../shared/cards";
+import { CLUE_MAX_LENGTH, getCard } from "../../../shared/cards";
 import { useToast } from "../../context/ToastContext";
+import { useI18n } from "../../i18n/LanguageContext";
+import { deckThemeName } from "../../i18n/content";
+import { useTranslatedText } from "../../hooks/useTranslatedText";
 import { emitAck, getSocket } from "../../lib/socket";
 import { Modal } from "../Modal";
 import { LumenToken } from "../LumenToken";
@@ -44,6 +47,7 @@ interface GameTableProps {
 
 export function GameTable({ view, connected, onLeave }: GameTableProps) {
   const { notify } = useToast();
+  const { t, tp } = useI18n();
   const navigate = useNavigate();
   const socket = getSocket();
 
@@ -66,6 +70,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     confirm: () => {},
   });
 
+  const displayTableName = useTranslatedText(view.name);
   const phase = view.phase;
   const phaseKey = `${view.gameId}:${view.round}:${phase}`;
   const players = useMemo(() => [...view.players].sort((a, b) => a.seat - b.seat), [view.players]);
@@ -90,18 +95,26 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     serverOffset.current = view.serverNow - Date.now();
   }, [view.serverNow]);
 
+  // Phones get an immersive, chrome-free game surface while a game is on screen.
   useEffect(() => {
-    const base = `Round ${view.round} · ${view.name} · Loreglow`;
+    document.body.classList.add("game-immersive");
+    return () => {
+      document.body.classList.remove("game-immersive");
+    };
+  }, []);
+
+  useEffect(() => {
+    const base = t("Round {round} · {name} · Loreglow", { round: view.round, name: view.name });
     if (phase === "finished") {
-      document.title = `Finished · ${view.name} · Loreglow`;
+      document.title = t("Finished · {name} · Loreglow", { name: view.name });
       return;
     }
     if (view.you.canAct && ["storytelling", "submitting", "voting"].includes(phase)) {
-      document.title = `Your move · ${base}`;
+      document.title = t("Your move · {base}", { base });
       return;
     }
     document.title = base;
-  }, [phase, view.name, view.round, view.you.canAct]);
+  }, [phase, view.name, view.round, view.you.canAct, t]);
 
   useEffect(() => {
     if (phase !== "reveal") return;
@@ -195,23 +208,23 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
       setSelectedHand([cardId]);
       return;
     }
-    notify("Pick one Echo card at a time.", "info");
+    notify(t("Pick one Echo card at a time."), "info");
   };
 
   const submitClue = async (event?: FormEvent) => {
     event?.preventDefault();
     if (pending) return;
     if (selectedHand.length !== 1) {
-      notify("Choose a card from your hand to hide behind the clue.", "info");
+      notify(t("Choose a card from your hand to hide behind the clue."), "info");
       return;
     }
     const clean = clue.trim().replace(/\s+/g, " ");
     if (!clean) {
-      notify("Give the table a clue — a word, a phrase, a little mystery.", "info");
+      notify(t("Give the table a clue — a word, a phrase, a little mystery."), "info");
       return;
     }
     if (clean.length > CLUE_MAX_LENGTH) {
-      notify(`Keep your clue to ${CLUE_MAX_LENGTH} characters or fewer.`, "info");
+      notify(t("Keep your clue to {max} characters or fewer.", { max: CLUE_MAX_LENGTH }), "info");
       return;
     }
     setPending(true);
@@ -222,14 +235,14 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     });
     if (!result.ok) {
       setPending(false);
-      notify(result.error ?? "Couldn't share that clue. Please try again.", "error");
+      notify(t(result.error ?? "Couldn't share that clue. Please try again."), "error");
     }
   };
 
   const submitDecoys = async () => {
     if (pending) return;
     if (selectedHand.length !== required) {
-      notify(required === 2 ? "Choose one Echo to submit." : "Choose one Echo to submit.", "info");
+      notify(t("Choose one Echo to submit."), "info");
       return;
     }
     setPending(true);
@@ -239,14 +252,14 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     });
     if (!result.ok) {
       setPending(false);
-      notify(result.error ?? "Couldn't submit those cards. Please try again.", "error");
+      notify(t(result.error ?? "Couldn't submit those cards. Please try again."), "error");
     }
   };
 
   const confirmVote = async () => {
     if (pending) return;
     if (!selectedVote) {
-      notify("Select the card you think belongs to the Lorekeeper.", "info");
+      notify(t("Select the card you think belongs to the Lorekeeper."), "info");
       return;
     }
     setPending(true);
@@ -256,7 +269,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     });
     if (!result.ok) {
       setPending(false);
-      notify(result.error ?? "Couldn't record your guess. Please try again.", "error");
+      notify(t(result.error ?? "Couldn't record your guess. Please try again."), "error");
     }
   };
 
@@ -278,7 +291,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     const result = await emitAck(socket, "game:continue", { gameId: view.gameId });
     if (!result.ok) {
       setContinuing(false);
-      notify(result.error ?? "Couldn't start the next round yet.", "error");
+      notify(t(result.error ?? "Couldn't start the next round yet."), "error");
     }
   };
 
@@ -286,7 +299,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
     setReactOpen(false);
     const result = await emitAck(socket, "game:react", { gameId: view.gameId, emoji });
     if (!result.ok) {
-      notify(result.error ?? "Couldn't send that reaction. Try again in a moment.", "error");
+      notify(t(result.error ?? "Couldn't send that reaction. Try again in a moment."), "error");
     }
   };
 
@@ -297,12 +310,11 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
       await onLeave();
     } catch (error) {
       setLeaving(false);
-      notify(error instanceof Error ? error.message : "Couldn't leave the game. Please try again.", "error");
+      notify(t(error instanceof Error ? error.message : "Couldn't leave the game. Please try again."), "error");
     }
   };
 
   const activeVote = view.you.voteFor ?? selectedVote;
-  const deckInfo = deckThemeById(view.deckTheme ?? "all");
   const tableCardTotal = 1 + nonStorytellers.length * required;
   const cardsOnTable =
     1 + nonStorytellers.reduce((total, player) => total + player.submittedCount, 0);
@@ -311,17 +323,18 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
   const clueSubmitterWaiting = phase === "submitting" && !isStory && view.you.submitted.length > 0;
 
   return (
-    <div className="game-page">
+    <div className={`game-page game-page--${phase}`}>
       <div className="container container--wide">
         <header className="game-header">
           <div className="game-header__title">
             <span className="game-header__eyebrow">
-              Table #{view.gameId} · {view.isPublic ? "Public" : "Private"} · {deckInfo.name}
+              {t("Table #{id}", { id: view.gameId })} · {view.isPublic ? t("Public") : t("Private")} ·{" "}
+              {deckThemeName(t, view.deckTheme ?? "all")}
             </span>
             <div className="game-header__name-row">
-              <h1>{view.name}</h1>
+              <h1>{displayTableName}</h1>
               <span className="round-pill">
-                {phase === "finished" ? "Finished" : `Round ${view.round}`}
+                {phase === "finished" ? t("Finished") : t("Round {round}", { round: view.round })}
               </span>
             </div>
           </div>
@@ -332,17 +345,17 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
             <div className="reaction-picker" ref={reactRef}>
               <button
                 type="button"
-                className="btn btn--ghost btn--sm"
+                className="btn btn--ghost btn--sm game-header__icon-btn"
                 onClick={() => setReactOpen((open) => !open)}
                 aria-expanded={reactOpen}
                 aria-haspopup="menu"
-                aria-label="Send a reaction"
+                aria-label={t("Send a reaction")}
               >
                 <SmilePlus size={15} aria-hidden="true" />
-                <span className="reaction-picker__label">React</span>
+                <span className="reaction-picker__label">{t("React")}</span>
               </button>
               {reactOpen && (
-                <div className="reaction-popover" role="menu" aria-label="Send a reaction to the table">
+                <div className="reaction-popover" role="menu" aria-label={t("Send a reaction to the table")}>
                   {REACTIONS.map((emoji) => (
                     <button
                       key={emoji}
@@ -350,7 +363,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                       role="menuitem"
                       className="reaction-popover__emoji"
                       onClick={() => void sendReaction(emoji)}
-                      aria-label={`Send reaction ${emoji}`}
+                      aria-label={t("Send reaction {emoji}", { emoji })}
                     >
                       {emoji}
                     </button>
@@ -360,15 +373,27 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
             </div>
             {phase === "finished" ? (
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate("/lobby")}>
-                Back to the lobby
+                {t("Back to the lobby")}
               </button>
             ) : (
               <>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setHelpOpen(true)}>
-                  <BookOpen size={15} aria-hidden="true" /> Rules
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm game-header__icon-btn"
+                  onClick={() => setHelpOpen(true)}
+                  aria-label={t("Rules")}
+                >
+                  <BookOpen size={15} aria-hidden="true" />{" "}
+                  <span className="game-header__btn-label">{t("Rules")}</span>
                 </button>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setLeaveOpen(true)}>
-                  <LogOut size={15} aria-hidden="true" /> Leave game
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm game-header__icon-btn"
+                  onClick={() => setLeaveOpen(true)}
+                  aria-label={t("Leave game")}
+                >
+                  <LogOut size={15} aria-hidden="true" />{" "}
+                  <span className="game-header__btn-label">{t("Leave game")}</span>
                 </button>
               </>
             )}
@@ -379,8 +404,9 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
           <div className="connection-banner" role="status">
             <WifiOff size={16} aria-hidden="true" />
             <span>
-              Connection lost — trying to reconnect. Your seat is held; if you're away more than 45 seconds,
-              autopilot takes over until you return.
+              {t(
+                "Connection lost — trying to reconnect. Your seat is held; if you're away more than 45 seconds, autopilot takes over until you return.",
+              )}
             </span>
           </div>
         )}
@@ -402,26 +428,27 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                   <form className="storyteller-console" onSubmit={submitClue}>
                     <div className="storyteller-console__head">
                       <span className="storyteller-console__badge">
-                        <Crown size={18} aria-hidden="true" /> You're the Lorekeeper
+                        <Crown size={18} aria-hidden="true" /> {t("You're the Lorekeeper")}
                       </span>
-                      <span className="storyteller-console__round">Round {view.round}</span>
+                      <span className="storyteller-console__round">{t("Round {round}", { round: view.round })}</span>
                     </div>
                     <h2>
-                      Choose a card, then give a clue that lives on a <em>tightrope.</em>
+                      {t("Choose a card, then give a clue that lives on a")} <em>{t("tightrope.")}</em>
                     </h2>
                     <p>
-                      Too obvious and everyone finds your card. Too strange and nobody does. Either way, you
-                      score nothing. Aim for the sweet spot: some — but not all — will guess it.
+                      {t(
+                        "Too obvious and everyone finds your card. Too strange and nobody does. Either way, you score nothing. Aim for the sweet spot: some — but not all — will guess it.",
+                      )}
                     </p>
                     <label htmlFor="clue-input" className="storyteller-console__label">
-                      Your clue
+                      {t("Your clue")}
                     </label>
                     <div className="clue-input">
                       <textarea
                         id="clue-input"
                         value={clue}
                         onChange={(event) => setClue(event.target.value)}
-                        placeholder="A word, a phrase, a memory, a song…"
+                        placeholder={t("A word, a phrase, a memory, a song…")}
                         rows={2}
                         maxLength={CLUE_MAX_LENGTH}
                         disabled={pending}
@@ -440,8 +467,8 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                       <span className="storyteller-console__hint">
                         <Lightbulb size={15} aria-hidden="true" />
                         {selectedHand.length === 1
-                          ? `“${getCard(selectedHand[0]).title}” is tucked behind your clue.`
-                          : "First pick one card from your hand below."}
+                          ? t("“{title}” is tucked behind your clue.", { title: getCard(selectedHand[0]).title })
+                          : t("First pick one card from your hand below.")}
                       </span>
                       <button
                         type="submit"
@@ -449,7 +476,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                         disabled={pending || selectedHand.length !== 1 || clue.trim().length === 0}
                       >
                         {pending ? <Spinner size={17} /> : <Send size={17} aria-hidden="true" />}
-                        {pending ? "Sharing…" : "Share the clue"}
+                        {pending ? t("Sharing…") : t("Share the clue")}
                       </button>
                     </div>
                   </form>
@@ -461,8 +488,8 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                     maxSelectable={1}
                     onToggle={toggleHandCard}
                     pending={pending}
-                    hint="Pick the one card your clue will hide behind. No need to show it — we'll keep its identity secret."
-                    footnote="The other players each slip an Echo into the pile, then everyone guesses."
+                    hint={t("Pick the one card your clue will hide behind. No need to show it — we'll keep its identity secret.")}
+                    footnote={t("The other players each slip an Echo into the pile, then everyone guesses.")}
                   />
                 </div>
               )}
@@ -482,22 +509,22 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                       </span>
                     </div>
                     <span className="eyebrow eyebrow--plain">
-                      <Crown size={14} aria-hidden="true" /> {storyteller.isYou ? "You" : storyteller.name} · Lorekeeper
+                      <Crown size={14} aria-hidden="true" /> {storyteller.isYou ? t("You") : storyteller.name} · {t("Lorekeeper")}
                     </span>
-                    <h2>{storyteller.name} is dreaming up a clue…</h2>
+                    <h2>{t("{name} is dreaming up a clue…", { name: storyteller.name })}</h2>
                     <p>
-                      They're choosing one secret card from their hand and finding the words to hide it
-                      behind. Study your own hand while you wait — you'll need a card that fits whatever
-                      they say next.
+                      {t(
+                        "They're choosing one secret card from their hand and finding the words to hide it behind. Study your own hand while you wait — you'll need a card that fits whatever they say next.",
+                      )}
                     </p>
                     <div className="waiting-clue__tips">
                       <span>
-                        <Lightbulb size={14} aria-hidden="true" /> Clues can be a word, a line from a song, or
-                        a tiny story.
+                        <Lightbulb size={14} aria-hidden="true" />{" "}
+                        {t("Clues can be a word, a line from a song, or a tiny story.")}
                       </span>
                       <span>
-                        <Layers size={14} aria-hidden="true" /> When the clue arrives, choose an Echo that
-                        feels like it belongs.
+                        <Layers size={14} aria-hidden="true" />{" "}
+                        {t("When the clue arrives, choose an Echo that feels like it belongs.")}
                       </span>
                     </div>
                   </div>
@@ -507,7 +534,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                     selectable={false}
                     selectedIds={[]}
                     maxSelectable={required}
-                    hint="Preview only — you'll choose your matching card once the clue is revealed."
+                    hint={t("Preview only — you'll choose your matching card once the clue is revealed.")}
                   />
                 </div>
               )}
@@ -526,10 +553,11 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                           <Layers size={21} aria-hidden="true" />
                         </span>
                         <div>
-                          <h2>Choose an Echo that could pass for the Lorekeeper's card</h2>
+                          <h2>{t("Choose an Echo that could pass for the Lorekeeper's card")}</h2>
                           <p>
-                            Pick one card from your hand that fits the clue well enough to steal a guess or
-                            two — but don't make it too obvious.
+                            {t(
+                              "Pick one card from your hand that fits the clue well enough to steal a guess or two — but don't make it too obvious.",
+                            )}
                           </p>
                         </div>
                       </div>
@@ -539,11 +567,13 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                           <Spinner size={20} />
                         </span>
                         <div>
-                          <h2>Your clue is out in the world.</h2>
+                          <h2>{t("Your clue is out in the world.")}</h2>
                           <p>
                             {waitingFor.length === 0
-                              ? "Everyone has chosen an Echo. Weaving the cards…"
-                              : `Waiting for ${waitingFor.map((p) => (p.isYou ? "you" : p.name)).join(", ")} to choose an Echo.`}
+                              ? t("Everyone has chosen an Echo. Weaving the cards…")
+                              : t("Waiting for {names} to choose an Echo.", {
+                                  names: waitingFor.map((p) => (p.isYou ? t("you") : p.name)).join(", "),
+                                })}
                           </p>
                         </div>
                       </div>
@@ -553,11 +583,13 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                           <Check size={20} strokeWidth={3} aria-hidden="true" />
                         </span>
                         <div>
-                          <h2>Your Echo is woven into the pile.</h2>
+                          <h2>{t("Your Echo is woven into the pile.")}</h2>
                           <p>
                             {waitingFor.length === 0
-                              ? "Every Echo is in. Weaving the cards…"
-                              : `Waiting for ${waitingFor.map((p) => p.name).join(", ")} to choose. The cards stay hidden until the Weave is done.`}
+                              ? t("Every Echo is in. Weaving the cards…")
+                              : t("Waiting for {names} to choose. The cards stay hidden until the Weave is done.", {
+                                  names: waitingFor.map((p) => p.name).join(", "),
+                                })}
                           </p>
                         </div>
                       </div>
@@ -567,20 +599,20 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                           <Spinner size={20} />
                         </span>
                         <div>
-                          <h2>Choosing Echoes…</h2>
-                          <p>Waiting for the rest of the table.</p>
+                          <h2>{t("Choosing Echoes…")}</h2>
+                          <p>{t("Waiting for the rest of the table.")}</p>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  <div className="table-gathering" aria-label={`${cardsOnTable} of ${tableCardTotal} cards are on the table`}>
+                  <div className="table-gathering" aria-label={t("{onTable} of {total} cards are on the table", { onTable: cardsOnTable, total: tableCardTotal })}>
                     <div className="table-gathering__head">
                       <span className="table-gathering__label">
-                        <Sparkles size={14} aria-hidden="true" /> The Echoes are gathering
+                        <Sparkles size={14} aria-hidden="true" /> {t("The Echoes are gathering")}
                       </span>
                       <span className="table-gathering__count">
-                        {cardsOnTable} of {tableCardTotal} on the table
+                        {t("{onTable} of {total} on the table", { onTable: cardsOnTable, total: tableCardTotal })}
                       </span>
                     </div>
                     <div className="table-gathering__row">
@@ -595,8 +627,9 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                       )}
                     </div>
                     <p className="table-gathering__note">
-                      Every card is shuffled together face down before anyone sees them. Nobody will know
-                      which card came from whose hand — until the guesses are counted.
+                      {t(
+                        "Every card is shuffled together face down before anyone sees them. Nobody will know which card came from whose hand — until the guesses are counted.",
+                      )}
                     </p>
                   </div>
 
@@ -609,17 +642,17 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                     pending={pending}
                     hint={
                       view.you.canAct
-                        ? "Pick one card that could plausibly echo the clue."
+                        ? t("Pick one card that could plausibly echo the clue.")
                         : isStory
-                          ? "These are the cards you kept. You'll draw back up to a full hand next round."
-                          : "Your remaining cards. You'll draw back up to a full hand after the round."
+                          ? t("These are the cards you kept. You'll draw back up to a full hand next round.")
+                          : t("Your remaining cards. You'll draw back up to a full hand after the round.")
                     }
-                    confirmLabel="Submit Echo"
+                    confirmLabel={t("Submit Echo")}
                     onConfirm={() => void submitDecoys()}
                     confirmDisabled={selectedHand.length !== required}
                     footnote={
                       view.you.canAct
-                        ? "Once submitted, your Echo is locked in. After the Weave, you'll guess on the revealed cards."
+                        ? t("Once submitted, your Echo is locked in. After the Weave, you'll guess on the revealed cards.")
                         : undefined
                     }
                   />
@@ -634,13 +667,13 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                   <ClueBanner view={view} compact />
                   <div className="weaving-stage">
                     <span className="eyebrow eyebrow--plain">
-                      <Sparkles size={14} aria-hidden="true" /> Step 3 · Weaving the threads
+                      <Sparkles size={14} aria-hidden="true" /> {t("Step 3 · Weaving the threads")}
                     </span>
-                    <h2>The cards are being woven together.</h2>
+                    <h2>{t("The cards are being woven together.")}</h2>
                     <p>
                       {isStory
-                        ? "Your clue and every Echo are being shuffled face down. Guessing opens in a heartbeat."
-                        : "Every Echo is in. The cards are shuffled face down — get ready to find the Lorekeeper's card."}
+                        ? t("Your clue and every Echo are being shuffled face down. Guessing opens in a heartbeat.")
+                        : t("Every Echo is in. The cards are shuffled face down — get ready to find the Lorekeeper's card.")}
                     </p>
                     <div className="weaving-fan" aria-hidden="true">
                       {view.tableCards.map((card, index) => {
@@ -664,7 +697,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                       })}
                     </div>
                     <span className="weaving-stage__whisper">
-                      <Sparkles size={14} aria-hidden="true" /> No more clues. No more Echoes. Only instinct.
+                      <Sparkles size={14} aria-hidden="true" /> {t("No more clues. No more Echoes. Only instinct.")}
                     </span>
                   </div>
                 </div>
@@ -679,32 +712,36 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
 
                   <div className="voting-head">
                     <span className="eyebrow eyebrow--plain">
-                      <Vote size={14} aria-hidden="true" /> Step 4 · Find the Lorekeeper's card
+                      <Vote size={14} aria-hidden="true" /> {t("Step 4 · Find the Lorekeeper's card")}
                     </span>
                     <h2>
                       {isStory
-                        ? "Your clue is doing its work. Let them wonder."
+                        ? t("Your clue is doing its work. Let them wonder.")
                         : view.you.voteFor
-                          ? "Your guess is locked in."
-                          : `Which card belongs to ${storyteller?.name ?? "the Lorekeeper"}?`}
+                          ? t("Your guess is locked in.")
+                          : t("Which card belongs to {name}?", { name: storyteller?.name ?? t("the Lorekeeper") })}
                     </h2>
                     <p>
                       {isStory
-                        ? "You don't guess this round. Watch the others study the cards — some will find yours, some will fall for an Echo."
+                        ? t("You don't guess this round. Watch the others study the cards — some will find yours, some will fall for an Echo.")
                         : view.you.voteFor
                           ? votedCount >= voterCount
-                            ? "All guesses are in. Counting them up…"
-                            : `${votedCount} of ${voterCount} guesses are in. Waiting for the rest of the table.`
-                          : "Choose the card you think the Lorekeeper hid behind their clue. You can't guess your own Echo."}
+                            ? t("All guesses are in. Counting them up…")
+                            : t("{voted} of {total} guesses are in. Waiting for the rest of the table.", {
+                                voted: votedCount,
+                                total: voterCount,
+                              })
+                          : t("Choose the card you think the Lorekeeper hid behind their clue. You can't guess your own Echo.")}
                     </p>
                     {!isStory && !view.you.voteFor && view.you.canAct && (
                       <span className="voting-shortcut-hint">
-                        Press <kbd>1</kbd>–<kbd>{view.tableCards.length}</kbd> to pick a card · <kbd>Enter</kbd> to confirm
+                        {t("Press")} <kbd>1</kbd>–<kbd>{view.tableCards.length}</kbd> {t("to pick a card")} ·{" "}
+                        <kbd>Enter</kbd> {t("to confirm")}
                       </span>
                     )}
                   </div>
 
-                  <div className={`vote-grid vote-grid--${view.tableCards.length}`} role="group" aria-label="Cards on the table">
+                  <div className={`vote-grid vote-grid--${view.tableCards.length}`} role="group" aria-label={t("Cards on the table")}>
                     {view.tableCards.map((card, index) => {
                       const selected = activeVote === card.cardId;
                       const locked = Boolean(view.you.voteFor);
@@ -730,11 +767,11 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                             cornerBadge={
                               card.isOwn ? (
                                 <span className="card-ribbon card-ribbon--yours">
-                                  {isStory ? "Your card" : "Your Echo"}
+                                  {isStory ? t("Your card") : t("Your Echo")}
                                 </span>
                               ) : undefined
                             }
-                            ariaLabel={`Card ${index + 1}${card.isOwn ? ", your card, cannot guess" : ", guess this card"}`}
+                            ariaLabel={card.isOwn ? t("Card {number}, your card, cannot guess", { number: index + 1 }) : t("Card {number}, guess this card", { number: index + 1 })}
                           />
                         </div>
                       );
@@ -749,8 +786,11 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                             <Crown size={17} aria-hidden="true" />
                           </span>
                           <p>
-                            <strong>Lorekeeper's view.</strong> {votedCount} of {voterCount} guesses are in.
-                            Your own card is marked for you.
+                            <strong>{t("Lorekeeper's view.")}</strong>{" "}
+                            {t("{voted} of {total} guesses are in. Your own card is marked for you.", {
+                              voted: votedCount,
+                              total: voterCount,
+                            })}
                           </p>
                         </>
                       ) : view.you.voteFor ? (
@@ -759,10 +799,14 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                             {votedCount >= voterCount ? <Check size={17} aria-hidden="true" /> : <Spinner size={16} />}
                           </span>
                           <p>
-                            <strong>Guess locked.</strong>{" "}
+                            <strong>{t("Guess locked.")}</strong>{" "}
                             {votedCount >= voterCount
-                              ? "Revealing the truth…"
-                              : `${voterCount - votedCount} ${voterCount - votedCount === 1 ? "player is" : "players are"} still deciding.`}
+                              ? t("Revealing the truth…")
+                              : tp(
+                                  voterCount - votedCount,
+                                  "1 player is still deciding.",
+                                  "{count} players are still deciding.",
+                                )}
                           </p>
                         </>
                       ) : (
@@ -771,8 +815,8 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                             <Info size={17} aria-hidden="true" />
                           </span>
                           <p>
-                            <strong>Take your time.</strong> Your guess stays secret until everyone has
-                            chosen.
+                            <strong>{t("Take your time.")}</strong>{" "}
+                            {t("Your guess stays secret until everyone has chosen.")}
                           </p>
                         </>
                       )}
@@ -791,7 +835,7 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
                         disabled={!selectedVote || !view.you.canAct || pending}
                       >
                         {pending ? <Spinner size={17} /> : <Lock size={17} aria-hidden="true" />}
-                        {pending ? "Locking in…" : "Confirm guess"}
+                        {pending ? t("Locking in…") : t("Confirm guess")}
                       </button>
                     )}
                   </div>
@@ -825,12 +869,13 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
         onClose={() => {
           if (!leaving) setLeaveOpen(false);
         }}
-        title="Leave this game?"
+        title={t("Leave this game?")}
         size="sm"
       >
         <p className="confirm-text">
-          If you leave now, a computer takes over your seat immediately so the story can keep going. Your
-          final score will still be saved to your history, but you won't be able to rejoin this table.
+          {t(
+            "If you leave now, a computer takes over your seat immediately so the story can keep going. Your final score will still be saved to your history, but you won't be able to rejoin this table.",
+          )}
         </p>
         <div className="modal-actions">
           <button
@@ -840,11 +885,11 @@ export function GameTable({ view, connected, onLeave }: GameTableProps) {
             disabled={leaving}
             data-autofocus
           >
-            Stay in the game
+            {t("Stay in the game")}
           </button>
           <button type="button" className="btn btn--danger" onClick={() => void handleLeave()} disabled={leaving}>
             {leaving ? <Spinner size={16} /> : <LogOut size={16} aria-hidden="true" />}
-            {leaving ? "Leaving…" : "Leave table"}
+            {leaving ? t("Leaving…") : t("Leave table")}
           </button>
         </div>
       </Modal>

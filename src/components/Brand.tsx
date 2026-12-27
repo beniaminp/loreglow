@@ -1,11 +1,13 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
+import { useI18n } from "../i18n/LanguageContext";
 
 export function Brand({ to = "/", compact = false }: { to?: string; compact?: boolean }) {
+  const { t } = useI18n();
   // Unique gradient id per instance: duplicate ids can break the moon when one brand is display:none (mobile auth).
   const gradientId = `brand-moon-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <Link to={to} className={`brand ${compact ? "brand--compact" : ""}`} aria-label="Loreglow — home">
+    <Link to={to} className={`brand ${compact ? "brand--compact" : ""}`} aria-label={t("Loreglow — home")}>
       <span className="brand__mark" aria-hidden="true">
         <svg viewBox="0 0 44 44" role="presentation">
           <defs>
@@ -26,7 +28,7 @@ export function Brand({ to = "/", compact = false }: { to?: string; compact?: bo
       </span>
       <span className="brand__text">
         <span className="brand__word">Loreglow</span>
-        {!compact && <span className="brand__tag">story game</span>}
+        {!compact && <span className="brand__tag">{t("story game")}</span>}
       </span>
     </Link>
   );

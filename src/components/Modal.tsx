@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useI18n } from "../i18n/LanguageContext";
 
 interface ModalProps {
   open: boolean;
@@ -16,6 +17,7 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Modal({ open, onClose, title, subtitle, children, size = "md", hideClose = false }: ModalProps) {
+  const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -96,7 +98,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = "md", h
             {subtitle && <p className="modal-subtitle">{subtitle}</p>}
           </div>
           {!hideClose && (
-            <button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog">
+            <button type="button" className="icon-button" onClick={onClose} aria-label={t("Close dialog")}>
               <X size={19} />
             </button>
           )}

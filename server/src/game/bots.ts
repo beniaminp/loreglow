@@ -1,3 +1,4 @@
+import { abstractCluesFor } from "../../../shared/abstract-clues";
 import { getCard } from "../../../shared/cards";
 import {
   GamePlayer,
@@ -70,7 +71,13 @@ export function chooseBotStorytellerMove(
   const hand = shuffle(bot.hand, rng);
   const cardId = hand[0];
   const card = getCard(cardId);
-  const clues = card.clues.length > 0 ? card.clues : [card.title];
+  const abstractClues = abstractCluesFor(cardId);
+  const clues =
+    abstractClues.length > 0
+      ? abstractClues
+      : card.clues.length > 0
+        ? card.clues
+        : [card.title];
   const clue = clues[Math.floor(rng() * clues.length) % clues.length];
   return { cardId, clue };
 }
